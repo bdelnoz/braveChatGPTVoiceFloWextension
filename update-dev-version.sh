@@ -5,10 +5,16 @@
 # AUTHOR       : Bruno DELNOZ
 # EMAIL        : bruno.delnoz@protonmail.com
 # TARGET USAGE : Fast local updater and Native Messaging installer for ChatGPT Voice Flow dev builds
-# VERSION      : v11.3.0
-# DATE         : 2026-06-06 04:55
+# VERSION      : v11.5.2
+# DATE         : 2026-06-10 02:45
 # ============================================================================
 # CHANGELOG:
+#   v11.4.0 - 2026-06-10 02:20 - Bruno DELNOZ
+#       Changed:
+#       - Synchronized toolkit script version with Developer Full Flow Chain Fix.
+#   v11.3.1 - 2026-06-10 00:55 - Bruno DELNOZ
+#       Fixed:
+#       - Synchronized updater script version with Developer Step Button Fix.
 #   v11.3.0 - 2026-06-06 04:55 - Bruno DELNOZ
 #       Changed:
 #       - Version synchronization for mini button widget package.
@@ -32,7 +38,7 @@
 
 set -Eeuo pipefail
 
-SCRIPT_VERSION="11.3.0"
+SCRIPT_VERSION="11.5.2"
 DEFAULT_REPO_DIR="/mnt/data2_78g/Security/scripts/Projects_web/braveChatGPTVoiceFloWextension"
 NATIVE_HOST_NAME="be.noxoz.voiceflow.dev_updater"
 BRAVE_NATIVE_HOST_DIR="${HOME}/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts"

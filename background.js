@@ -5,10 +5,32 @@
  * AUTHOR       : Bruno DELNOZ
  * EMAIL        : bruno.delnoz@protonmail.com
  * TARGET USAGE : Manifest V3 action toggler for ChatGPT VTT-TTV Flow extension
- * VERSION      : v11.3.0
- * DATE         : 2026-06-06 04:55
+ * VERSION      : v11.5.2
+ * DATE         : 2026-06-10 02:45
  * ============================================================================
  * CHANGELOG:
+ *   v11.5.1 – 2026-06-10 05:35 – Bruno DELNOZ
+ *       Changed:
+ *       - Kept background worker aligned with v11.5.1 Developer state UI package.
+ *   v11.5.1 – 2026-06-10 04:55 – Bruno DELNOZ
+ *       Fixed:
+ *       - Bumped background metadata for realtime state and Read Aloud menu fix.
+ *   v11.4.4 – 2026-06-10 04:20 – Bruno DELNOZ
+ *       Changed:
+ *       - Version bump for Read Aloud menu single-shot fix package.
+ *   v11.4.3 – 2026-06-10 03:40 – Bruno DELNOZ
+ *       Changed:
+ *       - Version bump for Read Aloud strict state fix package.
+ *
+ *   v11.4.2 – 2026-06-10 02:45 – Bruno DELNOZ
+ *       Fixed:
+ *       - Synchronized service worker version with Step 9 hard loop gate fix.
+ *   v11.4.0 – 2026-06-10 02:20 – Bruno DELNOZ
+ *       Fixed:
+ *       - Synchronized service worker version with Developer Full Flow chaining fix.
+ *   v11.3.1 – 2026-06-10 00:55 – Bruno DELNOZ
+ *       Fixed:
+ *       - Synchronized service worker version with Developer Step Button Fix.
  *   v11.3.0 – 2026-06-06 04:55 – Bruno DELNOZ
  *       Changed:
  *       - Version synchronization for mini button widget package.
@@ -117,7 +139,7 @@
 
 'use strict';
 
-const CGAS_BACKGROUND_VERSION = '11.3.0';
+const CGAS_BACKGROUND_VERSION = '11.5.2';
 const SUPPORTED_ORIGIN_RE = /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//;
 const CGAS_NATIVE_HOST_NAME = 'be.noxoz.voiceflow.dev_updater';
 const CGAS_POST_RELOAD_TAB_REFRESH_KEY = 'cgas.postReloadTabRefresh';

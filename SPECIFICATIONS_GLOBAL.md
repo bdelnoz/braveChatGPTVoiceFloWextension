@@ -210,3 +210,19 @@ The compact mini button displays `VF`.
 Clicking `VF` restores the full widget.
 
 This follows the mini-button behavior requested from the separate AutoSend reference extension while keeping the ChatGPT Voice Flow controls unchanged.
+
+## v11.4.0 — Developer Full Flow Chain Fix
+
+- Developer Mode Full Flow uses Developer step Yes/No toggles as runtime gates.
+- T.O.S. is restricted to Step 3 triggering only.
+- Post-transcription chaining is handled by send/read/loop monitors according to Step 5, Step 8, Step 9 and Step 1.
+- Step 8 can be skipped; Step 9 may loop after a stable answer even when Read Aloud is disabled.
+
+
+## v11.3.1 — Developer step button fix
+
+- Developer Mode `No` / `Yes` step controls must visibly refresh immediately after click.
+- Enabled Developer Mode rows must show a watched-state highlight.
+- State-only Developer Mode steps must expose a clickable `State` control.
+- Manual Developer Mode start-recording and loop-restart tests may bypass the global Flow gate.
+- T.O.S. monitoring may run in Developer Mode when T.O.S. is enabled, even if the global Flow switch is OFF.

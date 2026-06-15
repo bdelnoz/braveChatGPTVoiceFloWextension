@@ -5,10 +5,17 @@
  * AUTHOR       : Bruno DELNOZ
  * EMAIL        : bruno.delnoz@protonmail.com
  * TARGET USAGE : Draggable ChatGPT VTT-TTV Flow widget style
- * VERSION      : v11.3.0
- * DATE         : 2026-06-06 04:55
+ * VERSION      : v11.4.8
+ * DATE         : 2026-06-10 02:20
  * ============================================================================
  * CHANGELOG:
+ *   v11.4.0 – 2026-06-10 02:20 – Bruno DELNOZ
+ *       Changed:
+ *       - Synchronized stylesheet package version with Developer Full Flow Chain Fix.
+ *   v11.3.1 – 2026-06-10 00:55 – Bruno DELNOZ
+ *       Fixed:
+ *       - Added visible watched/current/selected styling for Developer Mode steps.
+ *       - Made State buttons visually clickable in state-only Developer steps.
  *   v11.3.0 – 2026-06-06 04:55 – Bruno DELNOZ
  *       Changed:
  *       - Added compact mini VF button mode.
@@ -188,8 +195,8 @@
 }
 
 .cgas-step-dot.cgas-step-active {
-    background: rgba(248, 113, 113, 1);
-    box-shadow: 0 0 9px rgba(248, 113, 113, 0.95);
+    background: rgba(57, 255, 20, 1);
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.98), 0 0 3px rgba(236, 255, 230, 1);
 }
 
 .cgas-row {
@@ -376,8 +383,8 @@
 }
 
 .cgas-step-dot.cgas-step-active {
-    background: rgba(248, 113, 113, 1);
-    box-shadow: 0 0 9px rgba(248, 113, 113, 0.95);
+    background: rgba(57, 255, 20, 1);
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.98), 0 0 3px rgba(236, 255, 230, 1);
 }
 
 .cgas-row {
@@ -723,6 +730,34 @@
     opacity: 0.32;
 }
 
+.cgas-dev-watched-dot {
+    opacity: 0.92;
+    background: rgba(168, 85, 247, 0.95);
+    box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.45), 0 0 7px rgba(168, 85, 247, 0.75);
+}
+
+.cgas-dev-current-dot {
+    opacity: 1 !important;
+    background: rgba(57, 255, 20, 1) !important;
+    box-shadow: 0 0 0 2px rgba(57, 255, 20, 0.45), 0 0 13px rgba(57, 255, 20, 1), 0 0 3px rgba(255, 255, 255, 0.95) !important;
+}
+
+.cgas-dev-step-row.cgas-dev-step-enabled {
+    border: 1px solid rgba(168, 85, 247, 0.48);
+    background: rgba(88, 28, 135, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.14);
+}
+
+.cgas-dev-step-row.cgas-dev-step-current {
+    outline: 1px solid rgba(57, 255, 20, 0.95);
+    outline-offset: 1px;
+    box-shadow: inset 0 0 0 1px rgba(57, 255, 20, 0.25), 0 0 10px rgba(57, 255, 20, 0.22);
+}
+
+.cgas-dev-step-row.cgas-dev-step-selected .cgas-dev-step-label {
+    color: #fef3c7;
+}
+
 
 #cgas-dev-step-picker {
     display: grid;
@@ -788,12 +823,14 @@
     justify-content: center;
     min-width: 38px;
     padding: 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 8px;
     background: rgba(148, 163, 184, 0.15);
     color: #cbd5e1;
     font-size: 8px;
     font-weight: 900;
     white-space: nowrap;
+    cursor: pointer;
 }
 
 #cgas-widget.cgas-developer-mode #cgas-dev-step-picker {
@@ -903,10 +940,29 @@
 #cgas-widget.cgas-minimized #cgas-next-row,
 #cgas-widget.cgas-minimized #cgas-step-indicators,
 #cgas-widget.cgas-minimized #cgas-developer-panel,
+#cgas-widget.cgas-minimized #cgas-dev-panel,
 #cgas-widget.cgas-minimized #cgas-stop-row,
 #cgas-widget.cgas-minimized .cgas-row,
 #cgas-widget.cgas-minimized .cgas-step-row,
 #cgas-widget.cgas-minimized #cgas-vol-row,
 #cgas-widget.cgas-minimized #cgas-status {
     display: none !important;
+}
+
+
+/* v11.4.8 Developer states are display-only; current step is fluorescent green. */
+.cgas-dev-step-state-only-row {
+    border-color: rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.38);
+}
+
+.cgas-dev-step-state-only-row .cgas-dev-state-only {
+    cursor: default;
+    background: rgba(15, 23, 42, 0.46);
+    border-color: rgba(148, 163, 184, 0.34);
+    color: #d1d5db;
+}
+
+#cgas-widget.cgas-developer-mode .cgas-dev-step-row.cgas-dev-step-state-only-row {
+    grid-template-columns: 8px minmax(0, 1fr) 38px;
 }

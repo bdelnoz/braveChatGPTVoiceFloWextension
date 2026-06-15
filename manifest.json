@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "ChatGPT Voice Flow",
-  "version": "11.3.0",
-  "description": "ChatGPT Voice Flow dev build. v11.3.0 changes header close into a mini VF button instead of hiding the widget.",
+  "version": "11.5.2",
+  "description": "ChatGPT Voice Flow dev build. v11.5.2 uses strict DOM states and blocks all auto restart unless Loop is ON.",
   "action": {
-    "default_title": "ChatGPT Voice Flow v11.3.0",
+    "default_title": "ChatGPT Voice Flow v11.5.2",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -48,5 +48,5 @@
     "128": "icons/icon128.png"
   },
   "short_name": "Voice Flow",
-  "version_name": "v11.3.0 Mini Button Fix - compact restore widget"
+  "version_name": "v11.5.2 Strict DOM State + Loop Gate Fix"
 }

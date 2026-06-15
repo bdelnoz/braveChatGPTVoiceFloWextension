@@ -3,13 +3,142 @@ Document: CHANGELOG.md
 Project: ChatGPT Voice Flow
 Author: Bruno DELNOZ
 Email: bruno.delnoz@protonmail.com
-Version: v1.0.0
-Date / Time: 2026-06-03 21:20
+Version: v11.5.2
+Date / Time: 2026-06-10 06:05
 -->
 
 # Changelog
 
+## v11.5.2 – 2026-06-10 07:05
+
+### Fixed
+- Rebuilt current-state resolution as strict DOM evidence, not flow assumption.
+- Voice Recording now wins whenever the ChatGPT dictation/recording UI is visible.
+- Waiting User Input is blocked while any real voice-recording control is visible.
+- Step 10 is terminal when Read Aloud and Loop are OFF.
+- Automatic microphone restart is impossible unless Step 11 Loop and Step 1 Start are both enabled.
+- Manual Start Flow and Test Step 1 remain the only intentional manual recording starts.
+
+### Validation
+- `node --check content-autosend.js`
+- `node --check background.js`
+- `bash -n update-dev-version.sh`
+- `python3 -m json.tool manifest.json`
+- `zip -T`
+
+
+## v11.5.1 – 2026-06-10 06:45
+
+### Fixed
+- Step 10 Waiting User Input is now a terminal displayed state when Read Aloud and Loop are OFF.
+- Step 8 Response Ended no longer stays active after the response cycle is closed.
+- Step 9 Read Aloud is no longer inferred from browser speech synthesis; only the visible ChatGPT Stop item counts.
+- Flow OFF remains a hard gate for every automatic action.
+
+## v11.5.1 – 2026-06-10 06:25
+
+### Changed
+- Read Aloud active state is now detected from the visible ChatGPT Stop item/control after Read Aloud is started.
+- Read completion is detected when Stop disappears and the latest response actions / Read Aloud menu are available again.
+- Removed Next Step from the Developer UI and added Start Flow, Stop Flow and Stop Read controls.
+
+### Validation
+- `node --check content-autosend.js`
+- `node --check background.js`
+- `bash -n update-dev-version.sh`
+- `python3 -m json.tool manifest.json`
+- `zip -T`
+
+## v11.5.1 – 2026-06-10 06:25
+
+- CHANGED: Rebuilt current-state detection as DOM-first instead of previous-step inference.
+- CHANGED: Thinking and Writing states now take priority when visibly present.
+- CHANGED: ChatGPT Response Ended now requires latest assistant message action/menu evidence.
+- CHANGED: Read Aloud can only follow Response Ended, and Waiting User Input is distinct after response/read completion.
+
+
+## v11.5.1 – 2026-06-10 06:05
+
+### Changed
+
+- Added state 8: ChatGPT Response Ended.
+- Moved Read Aloud to its own action step after Response Ended.
+- Added Waiting User Input as the post-response / post-read state.
+- Current state detection now uses visible page evidence instead of treating armed Read Aloud as current state.
+- Loop restart waits for response end or read completion before returning to Step 1.
+
+### Validation
+
+- `node --check content-autosend.js`
+- `node --check background.js`
+- `bash -n update-dev-version.sh`
+- `zip -T`
+
+## v11.4.6 – 2026-06-10 05:35
+
+### Fixed
+
+- Developer state-only rows no longer expose misleading No/Yes controls.
+- Current workflow step is highlighted with a fluorescent green dot.
+- Watched/armed action steps keep a separate non-current watched style.
+- Step 3 now marks transcription as pending so the widget cannot fall back to Step 2 / voice recording before Step 4/5.
+- Removed manual state forcing from Developer controls; Current State is detection-driven.
+
+## v11.4.4 – 2026-06-10 04:20
+
+### Fixed
+
+- Fixed repeated three-dot menu clicks during Developer Step 8 automatic Read Aloud.
+- Automatic Step 8 now performs one controlled Read Aloud attempt per assistant answer.
+- The Read Aloud menu search now uses only newly opened visible menus and never falls back to scanning the full document.
+- A failed Read Aloud lookup is remembered for the current assistant answer, preventing repeated `…` clicks and accidental menu drift.
+
+## v11.4.3 – 2026-06-10 03:40
+
+### Fixed
+
+- Step 8 no longer becomes the current state before a real Read Aloud click.
+- Automatic Read Aloud no longer clicks links, download controls, ZIP links, sandbox links or unrelated menu items.
+- Three-dot menu handling now targets only strict Read Aloud / Lire à voix haute menu entries.
+- The response-stability guard is longer, so ChatGPT thinking → writing → thinking → writing cycles are not treated as ready too early.
+
+### Validation
+
+- `node --check content-autosend.js`
+- `node --check background.js`
+- `bash -n update-dev-version.sh`
+- `zip -T`
+
+## v11.4.2 – 2026-06-10 03:20
+
+- Fixed Developer Step 8 so YES only arms Read Aloud and never starts playback by itself.
+- Added a post-send hard gate: automatic Read Aloud can run only after Step 5/6/7 response phase.
+- Baselines the visible assistant answer when Step 8 is switched to YES to avoid reading an old response.
+- Kept explicit Developer Test for Step 8 as the only immediate manual Read Aloud trigger.
+
+
 All notable project changes are recorded here.
+
+## v11.4.2 — 2026-06-10
+
+### Fixed
+
+- Added a hard Step 9 loop-restart gate before every automatic microphone restart path.
+- Developer Step 9 = NO now blocks automatic voice recording restart even if a stale async read/loop job is still alive.
+- Developer step Yes/No changes now bump the automation epoch and cancel stale restart/read jobs.
+- The Read OFF / Loop path no longer bypasses response-cycle guards with `ignoreResponseCycle`.
+
+
+## v11.4.0 — 2026-06-10
+
+### Fixed
+
+- Fixed Developer Mode Full Flow chaining after T.O.S.
+- T.O.S. now only triggers Step 3, then leaves Step 5/8/9 to the workflow monitors.
+- In Developer Mode, automatic Send, Read Aloud and Loop Restart now use Developer step Yes/No toggles instead of disabled legacy rows.
+- Step 8 can be skipped: when Read Aloud is NO and Step 9 is YES, the flow loops after the stable answer.
+- Prevented the Developer Full Flow from stopping after transcription request when all required steps are set to YES.
+
 
 ## v9.0.0 — 2026-06-04
 
@@ -332,6 +461,16 @@ All notable project changes are recorded here.
 - Python host syntax check: executed.
 - No-argument help behavior: executed.
 - ZIP exclusion check for AGENTS.md and CLAUDE.md: executed.
+
+## v11.3.1 — 2026-06-10 00:55
+
+### Fixed
+
+- Fixed Developer Mode step refresh: clicking any step `No` / `Yes` now updates the visible button state immediately.
+- Added a visible watched-state highlight on enabled Developer Mode step rows.
+- Added a clickable `State` control for state-only steps, so state steps can be marked directly from the panel.
+- Developer manual start-recording and loop-restart tests can bypass the global Flow gate, while automatic runtime behaviour remains gated.
+- T.O.S. monitoring can run in Developer Mode when `T.O.S.` is enabled, even while the global Flow switch is OFF.
 
 ## v11.3.0 — 2026-06-06 04:55
 

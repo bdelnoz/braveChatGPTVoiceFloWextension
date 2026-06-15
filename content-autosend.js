@@ -5,10 +5,72 @@
  * AUTHOR       : Bruno DELNOZ
  * EMAIL        : bruno.delnoz@protonmail.com
  * TARGET USAGE : ChatGPT Web Voice-to-text / Text-to-voice flow helper
- * VERSION      : v11.3.0
- * DATE         : 2026-06-06 04:55
+ * VERSION      : v11.5.2
+ * DATE         : 2026-06-10 05:35
  * ============================================================================
  * CHANGELOG:
+ *   v11.5.1 – 2026-06-10 04:24 – Bruno DELNOZ
+ *       Fixed:
+ *       - Full Flow OFF is now a hard automation gate: no T.O.S., no auto send, no auto read, no loop restart.
+ *       - Response monitoring now still displays Steps 6/7/8/10 even when Read Aloud and Loop are OFF.
+ *       - Step 8 is based on the latest assistant actions / three-dot menu; Step 10 is the terminal stop state when Loop is OFF.
+ *       - Step 11 cannot restart recording unless Loop YES and Step 1 YES are both active.
+ *       - Removed the Developer selected-step Run control from the visible panel.
+ *   v11.5.1 – 2026-06-10 06:25 – Bruno DELNOZ
+ *       Changed:
+ *       - Reworked Read Aloud state detection: active reading is now based on the visible Stop item exposed by ChatGPT after Read Aloud is started.
+ *       - Read completion is now detected when Stop disappears and Read Aloud becomes available again on the latest assistant response.
+ *       - Removed the Next Step button and added Start Flow / Stop Flow / Stop Read controls in Developer UI.
+ *   v11.5.1 – 2026-06-10 04:35 – Bruno DELNOZ
+ *       Changed:
+ *       - Rebuilt current state resolution as DOM-first: visible Thinking/Writing/Response Ended/Read Aloud evidence wins over sequential flow assumptions.
+ *       - Response Ended now requires the latest assistant message actions / three-dot menu evidence after thinking/writing is absent.
+ *       - Waiting User Input is now a distinct post-response state before optional Loop Restart.
+ *   v11.4.7 – 2026-06-10 04:05 – Bruno DELNOZ
+ *       Changed:
+ *       - Added explicit Response Ended and Waiting User Input workflow states between Writing, Read Aloud, and Loop restart.
+ *       - Current state detection now prioritizes visible page evidence: thinking/generating indicators, final assistant menu, active read aloud controls, then waiting input.
+ *       - Read Aloud is no longer treated as the natural state after Writing; it is only active after a successful Read Aloud click or visible audio controls.
+ *   v11.4.6 – 2026-06-10 05:35 – Bruno DELNOZ
+ *       Fixed:
+ *       - Reworked Developer step display: state-only rows no longer expose Yes/No controls.
+ *       - Added a fluorescent green current-step dot separated from watched/armed step styling.
+ *       - Added a transcription-request pending guard so Step 3 cannot fall back to voice_recording before Step 4/5.
+ *       - Removed manual state-forcing controls; Current State is now page/runtime detection only.
+ *
+ *   v11.4.5 – 2026-06-10 04:55 – Bruno DELNOZ
+ *       Fixed:
+ *       - Reworked Developer Current State as a realtime DOM resolver, not a workflow-intention display.
+ *       - Prevented stale read guards and previous Read Aloud attempts from forcing currentState=read_aloud while ChatGPT is still thinking/writing.
+ *       - Added a controlled visible-menu fallback for Step 8 so Read Aloud can be found without clicking Download/ZIP/link controls.
+ *
+ *   v11.4.3 – 2026-06-10 03:40 – Bruno DELNOZ
+ *       - Hardened Step 8 state: Read Aloud is displayed only after a real read click or active reading.
+ *       - Added a strict Read Aloud targeter: never clicks links, downloads, ZIP links, or unrelated menu items.
+ *       - Increased assistant post-send stability guard to survive thinking/writing/thinking cycles before Step 8.
+ *
+ *   v11.4.2 – 2026-06-10 03:20 – Bruno DELNOZ
+ *       - Fixed Developer Step 8 so YES only arms Read Aloud and never clicks it immediately.
+ *       - Automatic Read Aloud is now gated to the post-send response phase only.
+ *       - Switching Step 8 to YES baselines the currently visible assistant answer to avoid reading old messages.
+ *       - Step 8 still executes immediately when the explicit Developer Test button is used.
+ *   v11.4.1 – 2026-06-10 02:45 – Bruno DELNOZ
+ *       Fixed:
+ *       - Added a hard Step 9 gate before every automatic voice recording restart.
+ *       - Bumped automation epoch when Developer step Yes/No toggles change, cancelling stale restart jobs.
+ *       - Prevented Read OFF / Loop restart path from bypassing response-cycle and Step 9 guards.
+ *   v11.4.0 – 2026-06-10 02:20 – Bruno DELNOZ
+ *       Fixed:
+ *       - Full Flow now uses Developer step Yes/No toggles as the runtime gates when Developer Mode is enabled.
+ *       - T.O.S. only triggers step 3; post-transcription send/read/loop progression is handled by the normal workflow monitors.
+ *       - Automatic send, read aloud and loop restart now work in Developer Mode without requiring legacy rows.
+ *       - Step 8 can be skipped: if Read Aloud is NO and Step 9 is YES, the flow loops after the stable answer.
+ *   v11.3.1 – 2026-06-10 00:55 – Bruno DELNOZ
+ *       Fixed:
+ *       - Developer Mode step Yes/No buttons now refresh visibly immediately.
+ *       - Enabled Developer Mode step rows now get a visible watched-state highlight.
+ *       - State-only Developer steps now expose a clickable State action.
+ *       - Developer manual start-recording test can bypass the global Flow gate.
  *   v11.3.0 – 2026-06-06 04:55 – Bruno DELNOZ
  *       Changed:
  *       - Header dot/minimize now switches to a compact VF mini button instead of hiding the widget.
@@ -207,7 +269,7 @@
 
     window.__CGAS_AUTOSEND_LOADED__ = true;
 
-    const VERSION = '11.3.0';
+    const VERSION = '11.5.2';
     const SUPPORTED_ORIGIN_RE = /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//;
 
     const STORAGE_KEYS = Object.freeze({
@@ -234,13 +296,13 @@
         readMonitorMs: 760,
         loopMonitorMs: 900,
         composerStableMs: 950,
-        assistantStableMs: 2300,
+        assistantStableMs: 6500,
         sendCooldownMs: 2600,
         readCooldownMs: 5500,
         loopMicCooldownMs: 4500,
         minComposerLength: 1,
         minAssistantLength: 2,
-        menuWaitMs: 360,
+        menuWaitMs: 520,
         revealWaitMs: 180,
         loopMinReadWaitMs: 6000,
         loopMaxReadWaitMs: 180000,
@@ -258,7 +320,8 @@
         tosNoButtonResetMs: 1800,
         pendingAnswerGuardMs: 180000,
         minMicStartAfterReadClickMs: 6500,
-        manualNextDelayMs: 900
+        manualNextDelayMs: 900,
+        responseEndedHoldMs: 1200
     });
 
 
@@ -327,22 +390,40 @@
             description: 'ChatGPT is streaming text on screen.'
         },
         {
-            id: 'read_aloud',
+            id: 'response_ended',
             number: 8,
             block: 'ChatGPT response',
-            type: 'state/action',
+            type: 'state',
+            shortLabel: 'End Reply',
+            label: 'ChatGPT response ended',
+            description: 'The latest assistant answer is stable and its message actions / three-dot menu are available.'
+        },
+        {
+            id: 'read_aloud',
+            number: 9,
+            block: 'Read aloud',
+            type: 'trigger/action',
             shortLabel: 'Read',
-            label: 'ChatGPT in read aloud mode',
-            description: 'Read aloud is active or the extension is starting/stopping it.'
+            label: 'Start Read Aloud',
+            description: 'Click the latest assistant message actions menu and start Read Aloud when enabled.'
+        },
+        {
+            id: 'waiting_user_input',
+            number: 10,
+            block: 'Idle / waiting',
+            type: 'state',
+            shortLabel: 'Waiting',
+            label: 'Waiting for user input',
+            description: 'ChatGPT is no longer thinking, writing, or reading; the flow is idle unless Loop is enabled.'
         },
         {
             id: 'loop_restart',
-            number: 9,
+            number: 11,
             block: 'Loop / restart',
             type: 'trigger/action',
             shortLabel: 'Loop',
             label: 'Loop back to step 1',
-            description: 'After a completed read cycle, restart voice recording if Start Transcription is enabled.'
+            description: 'After read or end-of-response, restart voice recording if Loop and Step 1 are enabled.'
         }
     ]);
 
@@ -377,7 +458,9 @@
         send_to_chatgpt: 'send',
         thinking: 'think',
         writing: 'think',
+        response_ended: 'think',
         read_aloud: 'read',
+        waiting_user_input: 'idle',
         loop_restart: 'transcript'
     });
 
@@ -390,6 +473,7 @@
     }
 
     const READ_LABEL_RE = /\bread aloud\b|\bread response\b|\blisten\b|lire\s+(à|a)\s+voix\s+haute|lire\s+la\s+r[eé]ponse|lecture\s+audio|écouter|ecouter/i;
+    const READ_ALOUD_BAD_CLICK_RE = /download|télécharger|telecharger|zip|sandbox|attachment|copy|copier|share|partager|feedback|good response|bad response|thumb|regenerate|régénérer|regenerer|edit|modifier|link|lien|open|ouvrir|menu|more|plus|options/i;
     const READ_ACTIVE_LABEL_RE = /stop\s+reading|pause\s+reading|stop\s+audio|pause\s+audio|arr[eê]ter\s+(la\s+)?lecture|mettre.*pause|pause|reprendre\s+la\s+lecture/i;
     const READ_STOP_LABEL_RE = /stop\s+reading|stop\s+audio|stop\s+read|arr[eê]ter\s+(la\s+)?lecture|arr[eê]ter\s+(l['’])?audio|\bstop\b/i;
     const READ_STOP_BAD_LABEL_RE = /stop\s+generating|stop\s+streaming|dictation|recording|transcription|micro|mic|close|dismiss|fermer|menu|more|plus|envoyer|send/i;
@@ -440,9 +524,15 @@
     let lastReadStartedHash = '';
     let responseCycleOpen = false;
     let responseCycleHash = '';
+    let responseEndedDisplayedHash = '';
+    let workflowStepHoldUntil = 0;
+    let workflowStepHoldReason = '';
     let lastReadCompletedHash = '';
+    let lastReadFailedHash = '';
+    let lastReadFailedAt = 0;
     let readGuardUntil = 0;
     let manualNextInProgress = false;
+    let transcriptionRequestPendingUntil = 0;
 
     let audioStream = null;
     let audioContext = null;
@@ -502,11 +592,21 @@
         return Boolean(state.flowEnabled && state.widgetVisible);
     }
 
+    function developerRuntimeIsActive() {
+        return Boolean(state.developerMode && state.widgetVisible);
+    }
+
+    function tosRuntimeIsActive() {
+        return Boolean(state.tosEnabled && flowIsActive());
+    }
+
     function bumpAutomationEpoch(reason) {
         automationEpoch += 1;
         loopRunning = false;
         readRunning = false;
         readGuardUntil = 0;
+        workflowStepHoldUntil = 0;
+        workflowStepHoldReason = '';
         if (reason) {
             console.log('[CGAS] automation epoch bumped:', automationEpoch, reason);
         }
@@ -518,6 +618,7 @@
         lastReadStartedHash = '';
         responseCycleOpen = true;
         responseCycleHash = '';
+        responseEndedDisplayedHash = '';
         lastReadCompletedHash = '';
         bumpAutomationEpoch('send-cycle-start');
         setCurrentStep('think');
@@ -554,7 +655,7 @@
             setStatus('Start locked: Flow OFF');
             return false;
         }
-        if (!state.autoLoop) {
+        if (!autoLoopRuntimeActive()) {
             setStatus('Start transcription OFF');
             return false;
         }
@@ -609,14 +710,263 @@
         responseCycleHash = safeHash;
         lastReadCompletedHash = '';
         lastReadAt = now();
-        readGuardUntil = Math.max(readGuardUntil, now() + estimateReadMs(textValue || ''));
+        readGuardUntil = Math.max(readGuardUntil, now() + 2500);
         setCurrentStep('read');
+    }
+
+
+    function markTranscriptionRequestPending(reason) {
+        transcriptionRequestPendingUntil = now() + 22000;
+        if (reason) {
+            console.log('[CGAS] transcription request pending:', reason);
+        }
+    }
+
+    function clearTranscriptionRequestPending() {
+        transcriptionRequestPendingUntil = 0;
+    }
+
+    function transcriptionRequestPending() {
+        return transcriptionRequestPendingUntil > now();
     }
 
     function markReadCompleted(hashValue) {
         lastReadCompletedHash = hashValue || lastReadStartedHash || lastReadHash || '';
+        lastReadFailedHash = '';
+        lastReadFailedAt = 0;
         responseCycleOpen = false;
         readGuardUntil = 0;
+    }
+
+    function markReadFailed(hashValue, reason) {
+        lastReadFailedHash = hashValue || '';
+        lastReadFailedAt = now();
+        /*
+         * v11.4.6: a failed Step 8 attempt must not leave the UI in
+         * read_aloud. The next visible state has to be inferred from the
+         * page again.
+         */
+        lastReadStartedHash = '';
+        readGuardUntil = 0;
+        if (reason) {
+            setStatus(reason);
+            console.log('[CGAS] read aloud skipped for current answer:', reason, lastReadFailedHash);
+        }
+    }
+
+
+    function visibleTextForStateProbe(node) {
+        if (!node) {
+            return '';
+        }
+        const clone = node.cloneNode(true);
+        for (const bad of Array.from(clone.querySelectorAll('#cgas-widget, script, style, code, pre'))) {
+            bad.remove();
+        }
+        return normalizeSpace([
+            clone.innerText || '',
+            clone.textContent || '',
+            node.getAttribute && node.getAttribute('aria-label') || '',
+            node.getAttribute && node.getAttribute('title') || '',
+            node.getAttribute && node.getAttribute('data-testid') || '',
+            node.getAttribute && node.getAttribute('class') || ''
+        ].join(' '));
+    }
+
+    function pageShowsExplicitThinkingText() {
+        const probes = Array.from(document.querySelectorAll('[role="status"], [aria-live], [data-testid*="thinking" i], [class*="thinking" i]'));
+        for (const probe of probes) {
+            if (!isElementVisible(probe) || probe.closest('#cgas-widget')) {
+                continue;
+            }
+            const label = visibleTextForStateProbe(probe);
+            if (/\bthinking\b|raisonnement|r[eé]flexion|analyse en cours|chargement|loading/i.test(label)) {
+                return true;
+            }
+        }
+
+        /*
+         * ChatGPT sometimes renders the literal "Thinking" text in the latest
+         * assistant turn rather than in a clean aria-live/status node. Keep this
+         * scoped to the latest assistant turn to avoid matching old messages.
+         */
+        const latest = getLatestAssistantMessage();
+        if (latest && latest.node && assistantIsAfterLatestUser(latest)) {
+            const candidates = Array.from(latest.node.querySelectorAll('div, span, p, button, [role="button"]'));
+            for (const node of candidates) {
+                if (!isElementVisible(node) || node.closest('#cgas-widget')) {
+                    continue;
+                }
+                const label = visibleTextForStateProbe(node);
+                if (/^thinking\.?$|^thinking\s*[.…]+$|raisonnement|r[eé]flexion/i.test(label)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    function pageLooksThinking() {
+        return pageShowsExplicitThinkingText();
+    }
+
+    function pageLooksVoiceRecording() {
+        /*
+         * v11.5.2: Voice recording is a real DOM state.
+         * It wins over old response menus and over terminal waiting state.
+         * Primary proof is the ChatGPT dictation finish/validate control.
+         * Fallback proof is a visible recording/dictation status/control that is
+         * not a start/open voice button and not part of this widget.
+         */
+        if (findTranscriptionFinishButton()) {
+            return true;
+        }
+
+        const probes = Array.from(document.querySelectorAll([
+            'button',
+            '[role="button"]',
+            '[role="status"]',
+            '[aria-live]',
+            '[aria-label]',
+            '[title]',
+            '[data-testid]',
+            'div',
+            'span'
+        ].join(',')));
+
+        for (const node of probes) {
+            if (!node || node.closest('#cgas-widget') || !isElementVisible(node)) {
+                continue;
+            }
+            const rect = node.getBoundingClientRect();
+            if (rect.width < 8 || rect.height < 8) {
+                continue;
+            }
+            const label = normalizeSpace([
+                node.textContent || '',
+                node.getAttribute && node.getAttribute('aria-label') || '',
+                node.getAttribute && node.getAttribute('title') || '',
+                node.getAttribute && node.getAttribute('data-testid') || '',
+                node.getAttribute && node.getAttribute('class') || ''
+            ].join(' '));
+            if (!label) {
+                continue;
+            }
+            if (/start\s+(voice|dict|record)|open\s+(voice|audio)|voice\s*mode|conversation|advanced\s+voice|live\s+voice|read\s+aloud|lire|send|envoyer|attach|upload/i.test(label)) {
+                continue;
+            }
+            if (/voice\s+recording|recording\s+(in\s+)?progress|dictation\s+(in\s+)?progress|listening|listening\s+now|recording|microphone\s+active|mic\s+active|transcription\s+vocale|dict[eé]e\s+en\s+cours|enregistrement\s+en\s+cours|[ée]coute\s+en\s+cours|micro\s+actif|arr[eê]ter\s+(la\s+)?dict[eé]e|arr[eê]ter\s+(l['’]?)enregistrement|stop\s+recording|stop\s+dictation/i.test(label)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function latestAssistantHasVisibleActions(latest) {
+        if (!latest || !latest.node) {
+            return false;
+        }
+        const more = findMoreButton(latest.node);
+        if (more && isElementVisible(more)) {
+            return true;
+        }
+        const read = findStrictReadAloudControl(latest.node);
+        if (read && isElementVisible(read)) {
+            return true;
+        }
+        return false;
+    }
+
+    function pageLooksResponseEnded(latest) {
+        const assistant = latest || getLatestAssistantMessage();
+        if (!assistant || !assistant.text || !assistant.node) {
+            return false;
+        }
+
+        /* End-of-response is a real DOM state, not a predicted next step. */
+        if (latestUserIsAfterAssistant(assistant)) {
+            return false;
+        }
+        if (pageLooksThinking() || pageLooksGenerating() || pageLooksReadingAloud()) {
+            return false;
+        }
+
+        revealMessageActions(assistant.node);
+        const hasActions = latestAssistantHasVisibleActions(assistant);
+        if (!hasActions) {
+            return false;
+        }
+
+        const currentHash = hashText(assistant.text);
+        if (currentHash !== lastAssistantHashSeen) {
+            return false;
+        }
+        if (now() - assistantStableSince < CONFIG.assistantStableMs) {
+            return false;
+        }
+
+        return true;
+    }
+
+
+    function latestAssistantTextIsChanging(latest) {
+        const assistant = latest || getLatestAssistantMessage();
+        if (!assistant || !assistant.text || !assistant.node) {
+            return false;
+        }
+        const currentHash = hashText(assistant.text);
+        if (currentHash !== lastAssistantHashSeen) {
+            return true;
+        }
+        return Boolean(lastAssistantHashSeen && now() - assistantStableSince < CONFIG.assistantStableMs);
+    }
+
+    function pageWorkflowStateFromDom() {
+        /*
+         * v11.5.2 strict DOM-first resolver.
+         * No sequential guessing here. Each state requires visible page evidence.
+         * Priority order matches the validated user model:
+         *   1. Voice recording in progress: dictation/recording finish UI visible.
+         *   2. Text written: composer text plus Send button visible.
+         *   3. Read Aloud active: ChatGPT menu/control exposes Stop.
+         *   4. Thinking: visible Thinking/status evidence.
+         *   5. Writing: visible generation/streaming evidence.
+         *   6. Response Ended: latest assistant actions/three-dot menu visible.
+         *   7. Waiting User Input: only when none of the above is visible.
+         */
+        if (pageLooksVoiceRecording()) {
+            return 'voice_recording';
+        }
+
+        const composerText = getComposerText();
+        if (composerText && findSendButton()) {
+            clearTranscriptionRequestPending();
+            return 'transcript_write';
+        }
+
+        if (pageLooksReadingAloud()) {
+            return 'read_aloud';
+        }
+
+        if (pageLooksThinking()) {
+            return 'thinking';
+        }
+
+        if (pageLooksGenerating()) {
+            return 'writing';
+        }
+
+        const latestAssistant = getLatestAssistantMessage();
+        if (pageLooksResponseEnded(latestAssistant)) {
+            return responseCycleOpen ? 'response_ended' : 'waiting_user_input';
+        }
+
+        if (transcriptionRequestPending()) {
+            return 'transcript_write';
+        }
+
+        return 'waiting_user_input';
     }
 
 
@@ -634,62 +984,63 @@
         updateStepIndicator();
     }
 
-    function setWorkflowStep(step) {
+    function setWorkflowStep(step, holdMs, reason) {
         workflowStep = WORKFLOW_STEP_IDS.includes(step) ? step : 'idle';
         currentStep = legacyStepFromWorkflow(workflowStep);
+        if (Number(holdMs) > 0) {
+            workflowStepHoldUntil = now() + Number(holdMs);
+            workflowStepHoldReason = reason || workflowStep;
+        }
         updateStepIndicator();
     }
 
     function currentWorkflowStepFromPage() {
-        const legacyStep = inferCurrentStepFromPage();
-
-        if (legacyStep === 'transcript') {
-            return findTranscriptionFinishButton() ? 'voice_recording' : 'voice_record_start';
-        }
-
-        if (legacyStep === 'send') {
-            return getComposerText() ? 'transcript_write' : 'transcription_request';
-        }
-
-        if (legacyStep === 'think') {
-            return pageLooksGenerating() ? 'writing' : 'thinking';
-        }
-
-        if (legacyStep === 'read') {
-            return 'read_aloud';
-        }
-
-        return 'idle';
+        return pageWorkflowStateFromDom();
     }
 
     function updateDeveloperPanelState() {
         const stateText = document.getElementById('cgas-dev-current-state');
         if (stateText) {
-            stateText.textContent = workflowStep === 'idle' ? 'Idle' : workflowStep;
+            const step = WORKFLOW_STEPS.find((item) => item.id === workflowStep);
+            stateText.textContent = step ? (step.number + '. ' + step.shortLabel) : 'Idle';
         }
 
         const selector = document.getElementById('cgas-dev-step-selector');
-        if (selector && WORKFLOW_STEP_IDS.includes(workflowStep)) {
-            selector.value = workflowStep;
+        if (selector && WORKFLOW_STEP_IDS.includes(state.developerSelectedStep)) {
+            selector.value = state.developerSelectedStep;
         }
 
         for (const step of WORKFLOW_STEPS) {
+            const stateOnly = !developerStepIsAction(step.id);
+            const enabled = stateOnly ? true : developerStepEnabled(step.id);
+            const current = workflowStep === step.id;
+            const row = document.getElementById('cgas-dev-step-row-' + step.number);
+            if (row) {
+                row.classList.toggle('cgas-dev-step-enabled', enabled && !stateOnly);
+                row.classList.toggle('cgas-dev-step-state-only-row', stateOnly);
+                row.classList.toggle('cgas-dev-step-current', current);
+                row.classList.toggle('cgas-dev-step-selected', state.developerSelectedStep === step.id);
+            }
+
             const dot = document.getElementById('cgas-dev-dot-' + step.number);
             if (dot) {
-                dot.classList.toggle('cgas-step-active', workflowStep === step.id);
-                dot.classList.toggle('cgas-dev-disabled-dot', state.developerStepEnabled && state.developerStepEnabled[step.id] === false);
+                dot.classList.toggle('cgas-step-active', current);
+                dot.classList.toggle('cgas-dev-current-dot', current);
+                dot.classList.toggle('cgas-dev-watched-dot', enabled && !stateOnly && !current);
+                dot.classList.toggle('cgas-dev-disabled-dot', !enabled && !current);
             }
 
             const offButton = document.getElementById('cgas-dev-off-' + step.number);
             const onButton = document.getElementById('cgas-dev-on-' + step.number);
-            const enabled = developerStepEnabled(step.id);
             if (offButton) {
-                offButton.classList.toggle('cgas-active-no', !enabled);
+                offButton.classList.toggle('cgas-active-no', !enabled && !stateOnly);
                 offButton.classList.toggle('cgas-active-yes', false);
+                offButton.setAttribute('aria-pressed', String(!enabled && !stateOnly));
             }
             if (onButton) {
-                onButton.classList.toggle('cgas-active-yes', enabled);
+                onButton.classList.toggle('cgas-active-yes', enabled && !stateOnly);
                 onButton.classList.toggle('cgas-active-no', false);
+                onButton.setAttribute('aria-pressed', String(enabled && !stateOnly));
             }
         }
     }
@@ -712,60 +1063,33 @@
                 dot.classList.toggle('cgas-step-active', Boolean(active));
             }
         }
+
+        updateDeveloperPanelState();
     }
 
     function inferCurrentStepFromPage() {
-        if (!flowIsActive()) {
-            return 'idle';
-        }
+        const domState = pageWorkflowStateFromDom();
 
-        /*
-         * v8.7: real phases are now separated:
-         *   Send  = transcript validation/send transition
-         *   Think = ChatGPT is generating or the new answer is not ready/read yet
-         *   Read  = Read aloud is actually active or locked by its conservative guard
-         *   VTT   = ChatGPT voice-to-text is open
-         */
-        if (pageLooksReadingAloud() || (readGuardActive() && (currentStep === 'read' || lastReadStartedHash))) {
-            return 'read';
-        }
-
-        if (pageLooksGenerating()) {
-            return 'think';
-        }
-
-        if (responseCycleOpen && lastSendAt && !lastReadCompletedHash && !lastReadStartedHash) {
-            return 'think';
-        }
-
-        if (findTranscriptionFinishButton()) {
-            return 'transcript';
-        }
-
-        const latestAssistant = getLatestAssistantMessage();
-        if (latestAssistant && latestUserIsAfterAssistant(latestAssistant)) {
-            return 'think';
-        }
-
-        if (responseCycleOpen && !lastReadStartedHash && lastSendAt && answerStillPendingAfterSend()) {
-            return 'think';
-        }
-
-        const composerText = getComposerText();
-        if (composerText && findSendButton()) {
-            return 'send';
+        switch (domState) {
+            case 'voice_recording':
+                return 'transcript';
+            case 'transcript_write':
+            case 'transcription_request':
+                return 'send';
+            case 'thinking':
+            case 'writing':
+            case 'response_ended':
+                return 'think';
+            case 'read_aloud':
+                return 'read';
+            case 'waiting_user_input':
+                return 'idle';
+            default:
+                break;
         }
 
         if (currentStep === 'send' && now() - lastSendAt < 1600) {
             return 'send';
-        }
-
-        if (currentStep === 'think' && responseCycleOpen && !lastReadStartedHash) {
-            return 'think';
-        }
-
-        if (currentStep === 'read' && (readGuardActive() || now() - lastReadAt < CONFIG.readCooldownMs)) {
-            return 'read';
         }
 
         return 'idle';
@@ -773,6 +1097,13 @@
 
 
     function refreshCurrentStepFromPage() {
+        if (workflowStepHoldUntil && now() < workflowStepHoldUntil) {
+            updateStepIndicator();
+            return;
+        }
+        workflowStepHoldUntil = 0;
+        workflowStepHoldReason = '';
+
         const inferred = inferCurrentStepFromPage();
         const inferredWorkflow = currentWorkflowStepFromPage();
 
@@ -996,7 +1327,7 @@
             statusTimer = window.setTimeout(() => {
                 const current = document.getElementById('cgas-status');
                 if (current) {
-                    current.textContent = flowIsActive() && (state.autoSend || state.autoRead || state.autoLoop || state.tosEnabled) ? 'Watching…' : (state.flowEnabled ? 'Idle' : 'Flow OFF');
+                    current.textContent = flowIsActive() && (autoSendRuntimeActive() || autoReadRuntimeActive() || autoLoopRuntimeActive() || state.tosEnabled) ? 'Watching…' : (state.flowEnabled ? 'Idle' : 'Flow OFF');
                 }
             }, CONFIG.statusClearMs);
         }
@@ -1253,19 +1584,35 @@
         const row = document.createElement('div');
         row.id = 'cgas-stop-row';
 
-        const nextButton = createButton('Next Step', 'cgas-next-button', () => {
-            goToNextStep();
+        const startButton = createButton('Start Flow', 'cgas-start-button', () => {
+            setWorkflowStep('voice_record_start');
+            clickVoiceInputNow('Manual Start Flow', { ignoreResponseCycle: true, ignoreFlowGate: true, manualStart: true });
         });
-        nextButton.id = 'cgas-next-step';
-        nextButton.title = 'Manual state-aware flow advance.';
-        row.appendChild(nextButton);
+        startButton.id = 'cgas-start-flow';
+        startButton.title = 'Start the flow from Step 1: click ChatGPT voice recording.';
+        row.appendChild(startButton);
 
-        const stopButton = createButton('Stop', 'cgas-stop-button', () => {
-            stopCurrentFlow('Manual Stop');
+        const stopButton = createButton('Stop Flow', 'cgas-stop-button', () => {
+            stopCurrentFlow('Manual Stop Flow');
         });
         stopButton.id = 'cgas-stop-step';
-        stopButton.title = 'State-aware stop for Read aloud, Think/generation, T.O.S. and stale async jobs.';
+        stopButton.title = 'Stop current VoiceFlow activity: Read Aloud, generation, recording, T.O.S. and stale async jobs.';
         row.appendChild(stopButton);
+
+        const stopReadButton = createButton('Stop Read', 'cgas-stop-read-button', async () => {
+            const clicked = await clickReadAloudStopControl();
+            if (clicked) {
+                await waitUntilReadingLooksStopped(6500);
+                markReadCompleted(lastReadStartedHash || lastReadHash || '');
+                setWorkflowStep(pageLooksResponseEnded() ? 'response_ended' : 'waiting_user_input');
+                setStatus('Stopped Read aloud');
+                return;
+            }
+            setStatus('Stop Read: Stop item not visible');
+        });
+        stopReadButton.id = 'cgas-stop-read-aloud';
+        stopReadButton.title = 'Click ChatGPT Read Aloud Stop when the Stop item is visible in the message menu.';
+        row.appendChild(stopReadButton);
 
         return row;
     }
@@ -1286,21 +1633,21 @@
         label.textContent = step.number + '. ' + step.label;
         row.appendChild(label);
 
-        const off = createButton('No', 'cgas-dev-toggle cgas-dev-off cgas-choice', () => {
-            setDeveloperStepEnabled(step.id, false);
-        });
-        off.id = 'cgas-dev-off-' + step.number;
-        off.title = 'Disable this workflow step in Developer Mode.';
-        row.appendChild(off);
-
-        const on = createButton('Yes', 'cgas-dev-toggle cgas-dev-on cgas-choice', () => {
-            setDeveloperStepEnabled(step.id, true);
-        });
-        on.id = 'cgas-dev-on-' + step.number;
-        on.title = 'Enable this workflow step in Developer Mode.';
-        row.appendChild(on);
-
         if (developerStepIsAction(step.id)) {
+            const off = createButton('No', 'cgas-dev-toggle cgas-dev-off cgas-choice', () => {
+                setDeveloperStepEnabled(step.id, false);
+            });
+            off.id = 'cgas-dev-off-' + step.number;
+            off.title = 'Disable this workflow action in Developer Mode.';
+            row.appendChild(off);
+
+            const on = createButton('Yes', 'cgas-dev-toggle cgas-dev-on cgas-choice', () => {
+                setDeveloperStepEnabled(step.id, true);
+            });
+            on.id = 'cgas-dev-on-' + step.number;
+            on.title = 'Enable this workflow action in Developer Mode.';
+            row.appendChild(on);
+
             const test = createButton('Test', 'cgas-dev-test', () => {
                 runDeveloperStep(step.id);
             });
@@ -1310,8 +1657,9 @@
         } else {
             const stateOnly = document.createElement('span');
             stateOnly.className = 'cgas-dev-state-only';
+            stateOnly.id = 'cgas-dev-state-' + step.number;
             stateOnly.textContent = 'State';
-            stateOnly.title = 'State-only step: no direct test action.';
+            stateOnly.title = 'State-only row: display only. It cannot be enabled, disabled, or executed.';
             row.appendChild(stateOnly);
         }
 
@@ -1325,7 +1673,7 @@
 
         const select = document.createElement('select');
         select.id = 'cgas-dev-step-selector';
-        select.title = 'Select any workflow step to test or mark as current state.';
+        select.title = 'Select a workflow action to test. State-only steps are display-only.';
 
         for (const step of WORKFLOW_STEPS) {
             const option = document.createElement('option');
@@ -1348,28 +1696,17 @@
             saveStatePatch({ developerSelectedStep: stepId });
             if (!developerStepIsAction(stepId)) {
                 const step = WORKFLOW_STEPS.find((item) => item.id === stepId);
-                setStatus('State-only step: ' + (step ? step.shortLabel : stepId));
+                refreshCurrentStepFromPage();
+                setStatus('State-only, display-only: ' + (step ? step.shortLabel : stepId));
                 return;
             }
             runDeveloperStep(stepId);
         });
         runSelected.id = 'cgas-dev-run-selected';
-        runSelected.title = 'Run the selected Developer Mode action step. State-only steps are not executable.';
-
-        const setState = createButton('State', 'cgas-dev-set-state', () => {
-            const stepId = select.value;
-            state.developerSelectedStep = stepId;
-            saveStatePatch({ developerSelectedStep: stepId });
-            setWorkflowStep(stepId);
-            const step = WORKFLOW_STEPS.find((item) => item.id === stepId);
-            setStatus('Dev state set: ' + (step ? step.shortLabel : stepId));
-        });
-        setState.id = 'cgas-dev-set-state';
-        setState.title = 'Mark the selected step as the current visible Developer Mode state without clicking ChatGPT controls.';
+        runSelected.title = 'Run the selected Developer Mode action step. State-only steps are display-only.';
 
         picker.appendChild(select);
         picker.appendChild(runSelected);
-        picker.appendChild(setState);
         return picker;
     }
 
@@ -1390,8 +1727,7 @@
         stateValue.textContent = 'Idle';
         stateLine.appendChild(stateValue);
         panel.appendChild(stateLine);
-        panel.appendChild(createDeveloperStepSelector());
-
+        // v11.5.1: hidden selected-step Run control removed from visible UI.
         const blocks = [];
         for (const step of WORKFLOW_STEPS) {
             if (!blocks.includes(step.block)) {
@@ -1428,7 +1764,10 @@
             state.autoLoop = false;
             responseCycleOpen = false;
             responseCycleHash = '';
+            responseEndedDisplayedHash = '';
             lastReadCompletedHash = '';
+            lastReadFailedHash = '';
+            lastReadFailedAt = 0;
         }
 
         saveStatePatch({
@@ -1442,22 +1781,167 @@
     }
 
     function setDeveloperStepEnabled(stepId, enabled) {
+        if (!developerStepIsAction(stepId)) {
+            const step = WORKFLOW_STEPS.find((item) => item.id === stepId);
+            setStatus('State-only, display-only: ' + (step ? step.shortLabel : stepId));
+            refreshCurrentStepFromPage();
+            return;
+        }
+
         if (!state.developerStepEnabled) {
             state.developerStepEnabled = defaultDeveloperStepEnabled();
         }
 
-        state.developerStepEnabled[stepId] = Boolean(enabled);
-        saveStatePatch({ developerStepEnabled: state.developerStepEnabled });
+        const nextEnabled = Boolean(enabled);
+        const previousEnabled = state.developerStepEnabled[stepId] === true;
+        state.developerStepEnabled[stepId] = nextEnabled;
+        state.developerSelectedStep = stepId;
+
+        if (previousEnabled !== nextEnabled) {
+            bumpAutomationEpoch('developer-step-' + stepId + '-' + (nextEnabled ? 'on' : 'off'));
+            if (!nextEnabled && stepId === 'loop_restart') {
+                loopRunning = false;
+            }
+            if (!nextEnabled && stepId === 'read_aloud') {
+                readRunning = false;
+            }
+        }
+
+        if (nextEnabled && stepId === 'read_aloud') {
+            baselineCurrentAssistantForArmedRead('developer-step-read-armed');
+        }
+
+        saveStatePatch({
+            developerStepEnabled: state.developerStepEnabled,
+            developerSelectedStep: state.developerSelectedStep
+        });
         updateWidget();
         const step = WORKFLOW_STEPS.find((item) => item.id === stepId);
-        setStatus((step ? step.shortLabel : stepId) + (enabled ? ' ON' : ' OFF'));
+        setStatus((step ? step.shortLabel : stepId) + (nextEnabled ? ' YES / watched' : ' NO / blocked'));
     }
 
     function developerStepEnabled(stepId) {
+        if (!developerStepIsAction(stepId)) {
+            return true;
+        }
         if (!state.developerStepEnabled) {
             return false;
         }
         return state.developerStepEnabled[stepId] === true;
+    }
+
+    function workflowStepRuntimeEnabled(stepId) {
+        if (state.developerMode) {
+            return developerStepEnabled(stepId);
+        }
+
+        switch (stepId) {
+            case 'send_to_chatgpt':
+                return Boolean(state.autoSend);
+            case 'read_aloud':
+                return Boolean(state.autoRead);
+            case 'loop_restart':
+            case 'voice_record_start':
+                return Boolean(state.autoLoop);
+            case 'transcription_request':
+                return Boolean(state.tosEnabled);
+            default:
+                return true;
+        }
+    }
+
+    function autoSendRuntimeActive() {
+        return Boolean(flowIsActive() && workflowStepRuntimeEnabled('send_to_chatgpt'));
+    }
+
+    function autoReadRuntimeActive() {
+        return Boolean(flowIsActive() && workflowStepRuntimeEnabled('read_aloud'));
+    }
+
+    function autoLoopRuntimeActive() {
+        return Boolean(
+            flowIsActive() &&
+            workflowStepRuntimeEnabled('loop_restart') &&
+            workflowStepRuntimeEnabled('voice_record_start')
+        );
+    }
+
+    function baselineCurrentAssistantForArmedRead(reason) {
+        const latest = getLatestAssistantMessage();
+        if (!latest || !latest.text) {
+            return;
+        }
+
+        const latestHash = hashText(latest.text);
+        lastReadHash = latestHash;
+        lastAssistantHashSeen = latestHash;
+        assistantStableSince = now();
+        if (reason) {
+            console.log('[CGAS] read baseline armed:', reason, latestHash);
+        }
+    }
+
+    function automaticReadPhaseAllowed() {
+        if (!state.developerMode) {
+            return true;
+        }
+
+        if (!responseCycleOpen || !lastSendAt) {
+            setStatus('Read armed: waiting Step 5/7');
+            return false;
+        }
+
+        if (!workflowStepRuntimeEnabled('read_aloud')) {
+            setStatus('Read armed: Step 8 OFF');
+            return false;
+        }
+
+        const domState = pageWorkflowStateFromDom();
+        if (domState === 'voice_recording' || domState === 'transcript_write') {
+            setStatus('Read armed: waiting send/answer');
+            return false;
+        }
+
+        if (domState === 'thinking' || domState === 'writing' || pageLooksThinking() || pageLooksGenerating()) {
+            setStatus('Read armed: still thinking/writing');
+            return false;
+        }
+
+        if (domState === 'read_aloud') {
+            setStatus('Read already active');
+            return false;
+        }
+
+        if (domState !== 'response_ended' && !pageLooksResponseEnded()) {
+            setStatus('Read armed: waiting end-of-response menu');
+            return false;
+        }
+
+        return true;
+    }
+
+    function autoLoopRestartHardGate(reason) {
+        if (!flowIsActive()) {
+            setStatus((reason ? reason + ': ' : '') + 'loop blocked: Flow OFF');
+            return false;
+        }
+
+        if (!workflowStepRuntimeEnabled('loop_restart')) {
+            setStatus((reason ? reason + ': ' : '') + 'loop blocked: Step 11 OFF');
+            return false;
+        }
+
+        if (!workflowStepRuntimeEnabled('voice_record_start')) {
+            setStatus((reason ? reason + ': ' : '') + 'loop blocked: Step 1 OFF');
+            return false;
+        }
+
+        if (!autoLoopRuntimeActive()) {
+            setStatus((reason ? reason + ': ' : '') + 'loop blocked');
+            return false;
+        }
+
+        return true;
     }
 
     function workflowActionAllowed(stepId) {
@@ -1491,7 +1975,7 @@
         switch (stepId) {
             case 'voice_record_start':
                 setWorkflowStep('voice_record_start');
-                await clickVoiceInputNow('Dev: start recording', { ignoreResponseCycle: true });
+                await clickVoiceInputNow('Dev: start recording', { ignoreResponseCycle: true, ignoreFlowGate: true, manualStart: true });
                 return;
             case 'voice_recording':
                 refreshCurrentStepFromPage();
@@ -1523,7 +2007,7 @@
                 return;
             case 'loop_restart':
                 setWorkflowStep('loop_restart');
-                await clickVoiceInputNow('Dev: loop to step 1', { ignoreResponseCycle: true, ignoreStartToggle: true });
+                await clickVoiceInputNow('Dev: loop to step 1', { ignoreResponseCycle: true });
                 return;
             default:
                 setStatus('Unknown developer step: ' + stepId);
@@ -1783,9 +2267,13 @@
             devToggle.classList.toggle('cgas-dev-active', state.developerMode);
         }
 
-        const next = document.getElementById('cgas-next-step');
-        if (next) {
-            next.textContent = state.labelsExpanded ? 'Next Step' : 'Next';
+        const start = document.getElementById('cgas-start-flow');
+        if (start) {
+            start.textContent = state.labelsExpanded ? 'Start Flow' : 'Start';
+        }
+        const stopRead = document.getElementById('cgas-stop-read-aloud');
+        if (stopRead) {
+            stopRead.textContent = state.labelsExpanded ? 'Stop Read' : 'Stop Read';
         }
 
         const stop = document.getElementById('cgas-stop-step');
@@ -1861,7 +2349,7 @@
 
         refreshCurrentStepFromPage();
 
-        setStatus(flowIsActive() && (state.autoSend || state.autoRead || state.autoLoop || state.tosEnabled) ? 'Watching…' : (state.flowEnabled ? 'Idle' : 'Flow OFF'), true);
+        setStatus(flowIsActive() && (autoSendRuntimeActive() || autoReadRuntimeActive() || autoLoopRuntimeActive() || state.tosEnabled) ? 'Watching…' : (state.flowEnabled ? 'Idle' : 'Flow OFF'), true);
     }
 
     function updateVolumeMeter() {
@@ -1888,9 +2376,14 @@
             bumpAutomationEpoch('flow-off');
             responseCycleOpen = false;
             responseCycleHash = '';
+            responseEndedDisplayedHash = '';
             lastReadCompletedHash = '';
+            lastReadFailedHash = '';
+            lastReadFailedAt = 0;
             resetTosState();
             stopAudioMonitor();
+            workflowStepHoldUntil = 0;
+            workflowStepHoldReason = '';
             setCurrentStep('idle');
             updateWidget();
             setStatus('Flow OFF');
@@ -1943,7 +2436,7 @@
         state.tosEnabled = Boolean(enabled);
         saveStatePatch({ tosEnabled: state.tosEnabled });
 
-        if (!state.tosEnabled || !flowIsActive()) {
+        if (!tosRuntimeIsActive()) {
             stopAudioMonitor();
         } else {
             ensureAudioMonitor();
@@ -2118,7 +2611,7 @@
     }
 
     function monitorComposer() {
-        if (!isSupportedUrl() || !flowIsActive() || !state.autoSend) {
+        if (!isSupportedUrl() || !autoSendRuntimeActive()) {
             return;
         }
 
@@ -2161,6 +2654,7 @@
 
         try {
             setCurrentStep('send');
+            clearTranscriptionRequestPending();
             noteSendCycleStart();
             sendButton.click();
             lastSentHash = textHash;
@@ -2442,6 +2936,144 @@
         return null;
     }
 
+    function isUnsafeReadAloudTarget(control) {
+        if (!control || !control.closest || control.closest('#cgas-widget')) {
+            return true;
+        }
+
+        const tag = String(control.tagName || '').toLowerCase();
+        const href = String(control.getAttribute('href') || '');
+        const download = control.hasAttribute('download') || String(control.getAttribute('download') || '');
+        const label = textOf(control);
+        const combined = normalizeSpace([
+            label,
+            control.getAttribute('aria-label') || '',
+            control.getAttribute('title') || '',
+            control.getAttribute('data-testid') || '',
+            href,
+            download
+        ].join(' '));
+
+        if (tag === 'a' || href || download) {
+            return true;
+        }
+        if (!READ_LABEL_RE.test(combined)) {
+            return true;
+        }
+        if (READ_ALOUD_BAD_CLICK_RE.test(combined)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    function findStrictReadAloudControl(root) {
+        const searchRoot = root && root.querySelectorAll ? root : document;
+        const controls = Array.from(searchRoot.querySelectorAll('button, [role="button"], [role="menuitem"]'));
+        const candidates = [];
+
+        for (const control of controls) {
+            if (!isElementVisible(control) || isUnsafeReadAloudTarget(control)) {
+                continue;
+            }
+
+            const label = textOf(control);
+            let score = 0;
+            if (/read\s+aloud/i.test(label)) score += 120;
+            if (/lire\s+(à|a)\s+voix\s+haute/i.test(label)) score += 120;
+            if (String(control.getAttribute('role') || '').toLowerCase() === 'menuitem') score += 40;
+            if (control.closest('[role="menu"]')) score += 40;
+            if (root && root !== document && root.contains && root.contains(control)) score += 25;
+            candidates.push({ control, score });
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        return candidates.length ? candidates[0].control : null;
+    }
+
+    function getVisibleMenuRoots() {
+        return Array.from(document.querySelectorAll('[role="menu"], [data-radix-popper-content-wrapper], [cmdk-root], [class*="menu"], [class*="popover"]'))
+            .filter(isElementVisible);
+    }
+
+    function getNewOpenMenuRoot(beforeMenus) {
+        const beforeSet = new Set(beforeMenus || []);
+        const afterMenus = getVisibleMenuRoots();
+        const newMenus = afterMenus.filter((menu) => !beforeSet.has(menu));
+        if (newMenus.length) {
+            return newMenus[newMenus.length - 1];
+        }
+        if (afterMenus.length) {
+            return afterMenus[afterMenus.length - 1];
+        }
+        return null;
+    }
+
+    function readAloudCandidateLabel(control) {
+        if (!control) {
+            return '';
+        }
+
+        return normalizeSpace([
+            control.innerText || '',
+            control.textContent || '',
+            control.getAttribute('aria-label') || '',
+            control.getAttribute('title') || '',
+            control.getAttribute('data-testid') || ''
+        ].join(' '));
+    }
+
+    function findControlledReadAloudMenuItem(menuRoot, moreButton) {
+        const roots = [];
+        if (menuRoot && menuRoot.querySelectorAll) {
+            roots.push(menuRoot);
+        }
+
+        for (const menu of getVisibleMenuRoots()) {
+            if (!roots.includes(menu)) {
+                roots.push(menu);
+            }
+        }
+
+        const moreRect = moreButton && moreButton.getBoundingClientRect ? moreButton.getBoundingClientRect() : null;
+        const candidates = [];
+
+        for (const root of roots) {
+            const controls = Array.from(root.querySelectorAll('button, [role="button"], [role="menuitem"], div[role="menuitem"]'));
+            for (const control of controls) {
+                if (!isElementVisible(control) || control.closest('#cgas-widget')) {
+                    continue;
+                }
+
+                if (isUnsafeReadAloudTarget(control)) {
+                    continue;
+                }
+
+                const label = readAloudCandidateLabel(control);
+                if (!READ_LABEL_RE.test(label) || READ_ALOUD_BAD_CLICK_RE.test(label)) {
+                    continue;
+                }
+
+                let score = 120;
+                const role = String(control.getAttribute('role') || '').toLowerCase();
+                if (role === 'menuitem') score += 40;
+                if (root === menuRoot) score += 35;
+                if (/read\s+aloud/i.test(label) || /lire\s+(à|a)\s+voix\s+haute/i.test(label)) score += 80;
+
+                if (moreRect) {
+                    const rect = control.getBoundingClientRect();
+                    const verticalDistance = Math.abs(rect.top - moreRect.top);
+                    if (verticalDistance < 360) score += 20;
+                }
+
+                candidates.push({ control, score, label });
+            }
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        return candidates.length ? candidates[0].control : null;
+    }
+
     function findMoreButton(root) {
         const searchRoot = root && root.querySelectorAll ? root : document;
         const controls = Array.from(searchRoot.querySelectorAll('button, [role="button"]'));
@@ -2480,31 +3112,55 @@
         revealMessageActions(latest.node);
         await sleep(CONFIG.revealWaitMs);
 
-        let readButton = findButtonByLabel(latest.node, READ_LABEL_RE);
+        let readButton = findStrictReadAloudControl(latest.node);
         if (readButton) {
             readButton.click();
-            return true;
+            return await waitForReadAloudStopVisible(2400);
         }
 
         const moreButton = findMoreButton(latest.node);
-        if (!moreButton) {
+        if (!moreButton || moreButton.closest('#cgas-widget')) {
             return false;
         }
 
+        const menusBeforeClick = getVisibleMenuRoots();
         moreButton.click();
         await sleep(CONFIG.menuWaitMs);
 
-        readButton = findButtonByLabel(document, READ_LABEL_RE);
-        if (readButton) {
-            readButton.click();
-            return true;
+        const menuRoot = getNewOpenMenuRoot(menusBeforeClick);
+        if (menuRoot) {
+            readButton = findStrictReadAloudControl(menuRoot) || findControlledReadAloudMenuItem(menuRoot, moreButton);
+            if (readButton) {
+                readButton.click();
+                return await waitForReadAloudStopVisible(2400);
+            }
         }
 
+        readButton = findControlledReadAloudMenuItem(null, moreButton);
+        if (readButton) {
+            readButton.click();
+            return await waitForReadAloudStopVisible(2400);
+        }
+
+        // Never fall through to arbitrary page controls after opening a menu.
+        // A broad document search can hit old download/link controls from previous answers.
+        try {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        } catch (error) {
+            console.log('[CGAS] menu escape failed:', error.message);
+        }
         return false;
     }
 
     async function monitorAssistantForReadAloud() {
-        if (!isSupportedUrl() || !flowIsActive() || !state.autoRead || readRunning) {
+        const readEnabled = autoReadRuntimeActive();
+        const loopEnabled = autoLoopRuntimeActive();
+
+        if (!isSupportedUrl() || !flowIsActive() || readRunning) {
+            return;
+        }
+
+        if (!responseCycleOpen && !readEnabled && !loopEnabled) {
             return;
         }
 
@@ -2513,16 +3169,46 @@
             return;
         }
 
+        if (readEnabled && !automaticReadPhaseAllowed()) {
+            return;
+        }
+
         if (latestUserIsAfterAssistant(latest) || (lastSendAt && !assistantIsAfterLatestUser(latest) && now() - lastSendAt < CONFIG.pendingAnswerGuardMs)) {
-            setCurrentStep('think');
+            setWorkflowStep('thinking');
             setStatus('Waiting assistant answer');
             return;
         }
 
         const currentHash = hashText(latest.text);
 
+        if (lastReadStartedHash && currentHash === lastReadStartedHash && !pageLooksReadingAloud() && pageLooksResponseEnded(latest)) {
+            markReadCompleted(currentHash);
+            setWorkflowStep('waiting_user_input', 30000, 'read-ended');
+            setStatus('Read aloud ended; waiting user input');
+            if (!loopEnabled) {
+                bumpAutomationEpoch('terminal-waiting-after-read-no-loop');
+                resetTosState();
+                loopRunning = false;
+                return;
+            }
+            if (loopEnabled) {
+                if (!autoLoopRestartHardGate('After read ended')) {
+                    return;
+                }
+                const jobEpoch = automationEpoch;
+                setWorkflowStep('loop_restart');
+                if (!autoStartTranscriptionAllowed(currentHash, jobEpoch)) {
+                    return;
+                }
+                lastLoopHash = currentHash;
+                setStatus('Read ended; loop to Step 1');
+                await clickVoiceInputNow('Loop after read');
+            }
+            return;
+        }
+
         if (assistantHashAtLastSend && currentHash === assistantHashAtLastSend && now() - lastSendAt < CONFIG.pendingAnswerGuardMs) {
-            setCurrentStep('think');
+            setWorkflowStep('thinking');
             setStatus('Waiting new response');
             return;
         }
@@ -2530,47 +3216,120 @@
         if (currentHash !== lastAssistantHashSeen) {
             lastAssistantHashSeen = currentHash;
             assistantStableSince = now();
-            return;
-        }
-
-        if (currentHash === lastReadHash) {
+            setWorkflowStep(latest.text && latest.text.length >= CONFIG.minAssistantLength ? 'writing' : 'thinking');
             return;
         }
 
         if (now() - assistantStableSince < CONFIG.assistantStableMs) {
-            return;
-        }
-
-        if (now() - lastReadAt < CONFIG.readCooldownMs) {
-            return;
-        }
-
-        if (!workflowActionAllowed('read_aloud')) {
-            setStatus('Dev blocked: read step OFF');
+            setWorkflowStep(latest.text && latest.text.length >= CONFIG.minAssistantLength ? 'writing' : 'thinking');
             return;
         }
 
         if (pageLooksGenerating()) {
-            setCurrentStep('think');
+            setWorkflowStep('writing');
             return;
         }
 
-        readRunning = true;
-        try {
-            const ok = await clickReadAloudForLatest(latest);
-            if (ok) {
-                markReadStarted(currentHash, latest.text);
-                setStatus('Read aloud clicked');
-                if (state.autoLoop) {
-                    restartVoiceInputAfterRead(latest, currentHash);
-                }
-            } else {
-                setStatus('Read aloud not found');
+        if (pageLooksThinking()) {
+            setWorkflowStep('thinking');
+            return;
+        }
+
+        if (!pageLooksResponseEnded(latest)) {
+            setWorkflowStep('thinking');
+            setStatus('Waiting end-of-response menu');
+            return;
+        }
+
+        setWorkflowStep('response_ended');
+        setStatus('Response ended');
+
+        if (readEnabled) {
+            if (currentHash === lastReadHash) {
+                return;
             }
-        } catch (error) {
-            setStatus('Read aloud failed: ' + error.message);
-        } finally {
-            readRunning = false;
+
+            if (currentHash === lastReadFailedHash) {
+                return;
+            }
+
+            if (now() - lastReadAt < CONFIG.readCooldownMs) {
+                return;
+            }
+
+            if (!workflowActionAllowed('read_aloud')) {
+                setStatus('Dev blocked: read step OFF');
+                return;
+            }
+
+            readRunning = true;
+            try {
+                refreshCurrentStepFromPage();
+                const domBeforeRead = pageWorkflowStateFromDom();
+                if (domBeforeRead === 'thinking' || domBeforeRead === 'writing' || pageLooksThinking() || pageLooksGenerating()) {
+                    setWorkflowStep(domBeforeRead === 'writing' || pageLooksGenerating() ? 'writing' : 'thinking');
+                    setStatus('Read delayed: still thinking/writing');
+                    return;
+                }
+                if (domBeforeRead !== 'response_ended' && !pageLooksResponseEnded(latest)) {
+                    setWorkflowStep('thinking');
+                    setStatus('Read delayed: no end-of-response menu');
+                    return;
+                }
+                setWorkflowStep('read_aloud');
+                const ok = await clickReadAloudForLatest(latest);
+                if (ok) {
+                    markReadStarted(currentHash, latest.text);
+                    setStatus('Read aloud clicked');
+                    setStatus('Read aloud clicked; waiting read completion');
+                } else {
+                    setWorkflowStep('response_ended');
+                    markReadFailed(currentHash, 'Read aloud not found: single-shot skip');
+                }
+            } catch (error) {
+                setStatus('Read aloud failed: ' + error.message);
+            } finally {
+                readRunning = false;
+            }
+            return;
+        }
+
+        if (!readEnabled && !loopEnabled && responseCycleOpen && lastSendAt) {
+            if (responseEndedDisplayedHash !== currentHash) {
+                responseEndedDisplayedHash = currentHash;
+                setWorkflowStep('response_ended');
+                setStatus('Response ended; stopping at Waiting User Input next');
+                await sleep(CONFIG.responseEndedHoldMs);
+            }
+            markReadCompleted(currentHash);
+            bumpAutomationEpoch('terminal-waiting-no-read-no-loop');
+            resetTosState();
+            loopRunning = false;
+            setWorkflowStep('waiting_user_input', 30000, 'terminal-no-read-no-loop');
+            setStatus('Waiting User Input; flow stopped');
+            return;
+        }
+
+        if (loopEnabled && responseCycleOpen && lastSendAt && currentHash !== lastLoopHash) {
+            try {
+                if (!autoLoopRestartHardGate('Read OFF')) {
+                    return;
+                }
+                const jobEpoch = automationEpoch;
+                setWorkflowStep('loop_restart');
+                markReadCompleted(currentHash);
+                if (!autoStartTranscriptionAllowed(currentHash, jobEpoch)) {
+                    return;
+                }
+                if (!autoLoopRestartHardGate('Read OFF')) {
+                    return;
+                }
+                lastLoopHash = currentHash;
+                setStatus('Read OFF; loop to Step 1');
+                await clickVoiceInputNow('Loop: transcription without Read');
+            } catch (error) {
+                setStatus('Loop without Read failed: ' + error.message);
+            }
         }
     }
 
@@ -2629,30 +3388,28 @@
     }
 
     function pageLooksReadingAloud() {
+        /*
+         * Read Aloud is a real DOM state only while ChatGPT exposes a visible
+         * Stop item/control for the latest read-aloud session. The previous
+         * heuristic accepted broad pause/resume/speech flags and could mark
+         * read_aloud too early or too late.
+         */
         if (findReadAloudStopButton()) {
             return true;
         }
 
-        const controls = Array.from(document.querySelectorAll('button, [role="button"], [role="menuitem"]'));
-        for (const control of controls) {
-            if (!isElementVisible(control) || control.closest('#cgas-widget')) {
-                continue;
-            }
-            const label = textOf(control);
-            if (READ_ACTIVE_LABEL_RE.test(label) && !READ_STOP_BAD_LABEL_RE.test(label)) {
-                return true;
-            }
-        }
-
-        try {
-            if (window.speechSynthesis && window.speechSynthesis.speaking) {
-                return true;
-            }
-        } catch (error) {
-            console.log('[CGAS] speechSynthesis status unavailable:', error.message);
-        }
-
         return false;
+    }
+
+    async function waitForReadAloudStopVisible(timeoutMs) {
+        const deadline = now() + Math.max(0, timeoutMs || 0);
+        while (now() < deadline) {
+            if (findReadAloudStopButton()) {
+                return true;
+            }
+            await sleep(120);
+        }
+        return Boolean(findReadAloudStopButton());
     }
 
     function estimateReadMs(text) {
@@ -2677,7 +3434,7 @@
         await sleep(1200);
 
         while (now() - started < maxWait) {
-            if (!flowIsActive() || !state.autoLoop || (typeof expectedEpoch === 'number' && expectedEpoch !== automationEpoch)) {
+            if (!flowIsActive() || !autoLoopRuntimeActive() || (typeof expectedEpoch === 'number' && expectedEpoch !== automationEpoch)) {
                 setStatus('Read wait cancelled');
                 return false;
             }
@@ -2846,7 +3603,11 @@
     async function restartVoiceInputAfterRead(latest, currentHash) {
         const jobEpoch = automationEpoch;
 
-        if (!flowIsActive() || !state.autoLoop || loopRunning) {
+        if (loopRunning) {
+            return;
+        }
+
+        if (!autoLoopRestartHardGate('Restart after read')) {
             return;
         }
 
@@ -2863,8 +3624,11 @@
             setCurrentStep('read');
             setStatus('Waiting read end…');
             const readStopped = await waitForReadAloudCompletion(latest && latest.text ? latest.text : '', jobEpoch);
-            if (!readStopped || pageLooksReadingAloud() || jobEpoch !== automationEpoch || !state.autoLoop || !flowIsActive()) {
+            if (!readStopped || pageLooksReadingAloud() || jobEpoch !== automationEpoch || !autoLoopRuntimeActive() || !flowIsActive()) {
                 setStatus('Start locked: read stop not confirmed');
+                return;
+            }
+            if (!autoLoopRestartHardGate('Restart after read')) {
                 return;
             }
             markReadCompleted(currentHash || '');
@@ -2875,6 +3639,10 @@
             }
 
             if (!autoStartTranscriptionAllowed(currentHash, jobEpoch)) {
+                return;
+            }
+
+            if (!autoLoopRestartHardGate('Restart after read')) {
                 return;
             }
 
@@ -3237,7 +4005,7 @@
     }
 
     async function monitorSilenceToFinishTranscription() {
-        if (!isSupportedUrl() || !flowIsActive() || !state.tosEnabled) {
+        if (!isSupportedUrl() || !tosRuntimeIsActive()) {
             return;
         }
 
@@ -3313,8 +4081,10 @@
             setWorkflowStep('transcription_request');
             finishButton.click();
             tosLastFinishClickAt = now();
+            markTranscriptionRequestPending('TOS/manual transcription request');
             resetTosState();
-            setStatus('TOS clicked V / VOL ' + level, true);
+            setWorkflowStep('transcript_write');
+            setStatus('TOS clicked V; waiting transcript text / VOL ' + level, true);
         } catch (error) {
             setStatus('TOS failed: ' + error.message);
         }
@@ -3349,8 +4119,10 @@
             setWorkflowStep('transcription_request');
             finishButton.click();
             tosLastFinishClickAt = now();
+            markTranscriptionRequestPending('TOS/manual transcription request');
             resetTosState();
-            setStatus(reason || 'Transcription requested');
+            setWorkflowStep('transcript_write');
+            setStatus(reason || 'Transcription requested; waiting transcript text');
             return true;
         } catch (error) {
             setStatus('Transcription request failed: ' + error.message);
@@ -3373,6 +4145,7 @@
         }
 
         try {
+            clearTranscriptionRequestPending();
             noteSendCycleStart();
             sendButton.click();
             lastSentHash = hashText(composerText);
@@ -3394,7 +4167,7 @@
 
         const latest = getLatestAssistantMessage();
 
-        if (!latest || !latest.text || latestUserIsAfterAssistant(latest) || pageLooksGenerating()) {
+        if (!latest || !latest.text || latestUserIsAfterAssistant(latest) || pageLooksGenerating() || pageLooksThinking()) {
             setStatus('No ready assistant answer');
             return false;
         }
@@ -3410,7 +4183,7 @@
             markReadStarted(currentHash, latest.text);
             setStatus(reason || 'Read aloud started');
 
-            if (state.autoLoop) {
+            if (autoLoopRestartHardGate('After manual read')) {
                 restartVoiceInputAfterRead(latest, currentHash);
             }
 
@@ -3449,6 +4222,8 @@
                 responseCycleOpen = false;
                 responseCycleHash = '';
                 lastReadCompletedHash = '';
+                lastReadFailedHash = '';
+                lastReadFailedAt = 0;
                 setCurrentStep('idle');
                 setStatus('Stopped Think/Writing');
                 return;
@@ -3482,21 +4257,22 @@
     async function clickVoiceInputNow(reason, options = {}) {
         const allowDuringThink = Boolean(options.allowDuringThink);
         const ignoreResponseCycle = Boolean(options.ignoreResponseCycle);
+        const ignoreFlowGate = Boolean(options.ignoreFlowGate);
+        const manualStart = Boolean(options.manualStart);
 
-        if (!flowIsActive()) {
+        if (!manualStart && !ignoreFlowGate && !flowIsActive()) {
             setStatus('Flow OFF');
             return false;
         }
-        if (!state.autoLoop && !options.ignoreStartToggle) {
-            setStatus('Start transcription OFF');
+        if (!manualStart && !autoLoopRuntimeActive()) {
+            setStatus('Start transcription blocked: Loop OFF');
             return false;
         }
         if (!workflowActionAllowed('voice_record_start')) {
             setStatus('Dev blocked: start recording OFF');
             return false;
         }
-        if (String(reason || '').toLowerCase().includes('loop') && !workflowActionAllowed('loop_restart')) {
-            setStatus('Dev blocked: loop restart OFF');
+        if (String(reason || '').toLowerCase().includes('loop') && !autoLoopRestartHardGate('Mic click')) {
             return false;
         }
         if (!allowDuringThink && !ignoreResponseCycle && (answerStillPendingAfterSend() || (responseCycleOpen && !lastReadCompletedHash))) {
@@ -3516,7 +4292,8 @@
             setStatus('Mic button not found');
             return false;
         }
-        setCurrentStep('transcript');
+        clearTranscriptionRequestPending();
+        setWorkflowStep('voice_record_start', 600, 'manual-or-loop-start');
         microphoneButton.click();
         lastMicClickAt = now();
         setStatus(reason || 'Transcription started');
@@ -3571,7 +4348,7 @@
                     markReadCompleted(lastReadStartedHash || lastReadHash || '');
                     readGuardUntil = 0;
                     setStatus('Read aloud stopped');
-                    if (state.autoLoop) {
+                    if (autoLoopRuntimeActive()) {
                         await clickVoiceInputNow('Next: transcription', { ignoreResponseCycle: true });
                     } else {
                         setCurrentStep('idle');
@@ -3604,7 +4381,7 @@
                     lastReadCompletedHash = '';
                     readGuardUntil = 0;
                     setStatus('Think stopped');
-                    if (state.autoLoop) {
+                    if (autoLoopRuntimeActive()) {
                         await clickVoiceInputNow('Next: transcription', { allowDuringThink: true, ignoreResponseCycle: true });
                     } else {
                         setCurrentStep('idle');
@@ -3641,7 +4418,7 @@
                         const currentHash = hashText(latest.text);
                         markReadStarted(currentHash, latest.text);
                         setStatus('Next: Read aloud');
-                        if (state.autoLoop) {
+                        if (autoLoopRuntimeActive()) {
                             restartVoiceInputAfterRead(latest, currentHash);
                         }
                         return;
@@ -3652,7 +4429,7 @@
                 }
             }
 
-            if (state.autoLoop) {
+            if (autoLoopRuntimeActive()) {
                 await clickVoiceInputNow('Next: transcription');
             } else {
                 setStatus('Next: Start Transcription OFF');
@@ -3690,7 +4467,7 @@
                     resetTosState();
                     stopAudioMonitor();
                     setCurrentStep('idle');
-                } else if (state.flowEnabled && state.tosEnabled) {
+                } else if (tosRuntimeIsActive()) {
                     ensureAudioMonitor();
                 }
                 if (!state.widgetVisible) {
@@ -3706,7 +4483,7 @@
             if (message.type === 'CGAS_SHOW_WIDGET') {
                 state.widgetVisible = true;
                 state.widgetMinimized = false;
-                if (state.flowEnabled && state.tosEnabled) {
+                if (tosRuntimeIsActive()) {
                     ensureAudioMonitor();
                 }
                 saveStatePatch({ widgetVisible: true, widgetMinimized: false });

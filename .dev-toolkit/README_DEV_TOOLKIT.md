@@ -1,6 +1,6 @@
 # ChatGPT Voice Flow local developer toolkit
 
-Version: v11.3.0
+Version: v11.4.0
 
 Purpose: local-only developer update bridge for the unpacked Brave extension.
 
