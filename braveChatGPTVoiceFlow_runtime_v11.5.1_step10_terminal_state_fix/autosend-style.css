@@ -1,0 +1,968 @@
+/*
+ * ============================================================================
+ * PATH         : ./autosend-style.css
+ * SCRIPT NAME  : autosend-style.css
+ * AUTHOR       : Bruno DELNOZ
+ * EMAIL        : bruno.delnoz@protonmail.com
+ * TARGET USAGE : Draggable ChatGPT VTT-TTV Flow widget style
+ * VERSION      : v11.4.8
+ * DATE         : 2026-06-10 02:20
+ * ============================================================================
+ * CHANGELOG:
+ *   v11.4.0 – 2026-06-10 02:20 – Bruno DELNOZ
+ *       Changed:
+ *       - Synchronized stylesheet package version with Developer Full Flow Chain Fix.
+ *   v11.3.1 – 2026-06-10 00:55 – Bruno DELNOZ
+ *       Fixed:
+ *       - Added visible watched/current/selected styling for Developer Mode steps.
+ *       - Made State buttons visually clickable in state-only Developer steps.
+ *   v11.3.0 – 2026-06-06 04:55 – Bruno DELNOZ
+ *       Changed:
+ *       - Added compact mini VF button mode.
+ *       - Header dot now minimizes instead of hiding.
+ *   v11.2.0 – 2026-06-05 14:35 – Bruno DELNOZ
+ *       Added:
+ *       - Added compact styling for Developer Mode Update Dev button.
+ *   v11.1.0 – 2026-06-05 13:20 – Bruno DELNOZ
+ *       Fixed:
+ *       - Compact Developer Mode ON/OFF pair buttons.
+ *       - Reduced Developer Mode width and middle whitespace.
+ * ============================================================================
+ */
+
+#cgas-widget {
+    position: fixed;
+    top: 92px;
+    right: 18px;
+    z-index: 2147483647;
+    width: 208px;
+    max-width: calc(100vw - 24px);
+    padding: 7px;
+    border-radius: 13px;
+    background: rgba(17, 24, 39, 0.96);
+    color: #f9fafb;
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.36);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    line-height: 1.25;
+    user-select: none;
+}
+
+#cgas-widget.cgas-hidden {
+    display: none !important;
+}
+
+#cgas-widget:not(.cgas-hidden) {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+#cgas-widget * {
+    box-sizing: border-box;
+}
+
+#cgas-dragbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 4px;
+    cursor: move;
+}
+
+#cgas-title {
+    font-weight: 800;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    text-align: center;
+}
+
+#cgas-version-badge {
+    flex: 0 0 auto;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(96, 165, 250, 0.20);
+    color: #dbeafe;
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 13px;
+}
+
+.cgas-header-button,
+#cgas-close {
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10);
+    color: #f9fafb;
+    cursor: pointer;
+    font-weight: 800;
+    line-height: 20px;
+    padding: 0;
+}
+
+
+#cgas-flow-master-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 5px;
+    align-items: center;
+    margin-top: 5px;
+    padding: 4px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cgas-flow-choice {
+    min-width: 38px;
+}
+
+#cgas-next-row {
+    display: grid;
+    margin-top: 5px;
+}
+
+.cgas-next-button {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    background: rgba(96, 165, 250, 0.26);
+    color: #dbeafe;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+#cgas-step-indicators {
+    display: grid;
+    grid-template-columns: 0.8fr 1.35fr 0.7fr;
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.cgas-step-indicator-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 4px 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    color: #cbd5e1;
+    font-size: 9px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.cgas-step-part {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+}
+
+.cgas-step-think-read-pill {
+    gap: 4px;
+    padding-left: 3px;
+    padding-right: 3px;
+}
+
+.cgas-step-think-read-pill .cgas-step-part {
+    padding: 2px 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cgas-step-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.75);
+    box-shadow: none;
+    flex: 0 0 auto;
+}
+
+.cgas-step-dot.cgas-step-active {
+    background: rgba(57, 255, 20, 1);
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.98), 0 0 3px rgba(236, 255, 230, 1);
+}
+
+.cgas-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 5px;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.cgas-label {
+    color: #d1d5db;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.cgas-choice {
+    min-width: 34px;
+    padding: 5px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e5e7eb;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.cgas-choice.cgas-active-yes {
+    background: rgba(16, 185, 129, 0.88);
+    color: #06281e;
+}
+
+.cgas-choice.cgas-active-no {
+    background: rgba(248, 113, 113, 0.88);
+    color: #3b0606;
+}
+
+.cgas-step-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 5px;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.cgas-step {
+    min-width: 28px;
+    padding: 5px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e5e7eb;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.cgas-step-value {
+    min-width: 34px;
+    text-align: center;
+    padding: 5px 6px;
+    border-radius: 9px;
+    background: rgba(96, 165, 250, 0.22);
+    color: #dbeafe;
+    font-size: 11px;
+    font-weight: 900;
+}
+
+.cgas-meter-row {
+    display: grid;
+    grid-template-columns: 1fr 82px 28px;
+    gap: 5px;
+    align-items: center;
+    margin-top: 5px;
+}
+
+#cgas-vol-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+#cgas-vol-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: rgba(96, 165, 250, 0.84);
+}
+
+#cgas-vol-fill.cgas-vol-over-thr {
+    background: rgba(248, 113, 113, 0.90);
+}
+
+#cgas-vol-value {
+    min-width: 28px;
+    text-align: center;
+    color: #dbeafe;
+    font-size: 11px;
+    font-weight: 900;
+}
+
+#cgas-status {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.13);
+    color: #cbd5e1;
+    font-size: 11px;
+    min-height: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+#cgas-widget.cgas-labels-expanded {
+    width: 296px;
+}
+
+#cgas-widget.cgas-labels-expanded #cgas-flow-master-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 5px;
+    align-items: center;
+    margin-top: 5px;
+    padding: 5px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cgas-flow-choice {
+    min-width: 38px;
+}
+
+#cgas-next-row {
+    display: grid;
+    margin-top: 5px;
+}
+
+.cgas-next-button {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    background: rgba(96, 165, 250, 0.26);
+    color: #dbeafe;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+#cgas-step-indicators {
+    display: grid;
+    grid-template-columns: 0.8fr 1.35fr 0.7fr;
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.cgas-step-indicator-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 4px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    color: #cbd5e1;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.cgas-step-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.75);
+    box-shadow: none;
+    flex: 0 0 auto;
+}
+
+.cgas-step-dot.cgas-step-active {
+    background: rgba(57, 255, 20, 1);
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.98), 0 0 3px rgba(236, 255, 230, 1);
+}
+
+.cgas-row {
+    grid-template-columns: 1fr auto auto;
+}
+
+#cgas-widget.cgas-labels-expanded .cgas-step-row {
+    grid-template-columns: 1fr auto auto auto;
+}
+
+#cgas-widget.cgas-labels-expanded .cgas-meter-row {
+    grid-template-columns: 1fr 76px 30px;
+}
+
+#cgas-widget.cgas-labels-expanded .cgas-label {
+    white-space: normal;
+}
+
+.cgas-header-button {
+    min-width: 38px;
+    height: 20px;
+    padding: 0 7px;
+    line-height: 20px;
+    font-size: 10px;
+}
+
+
+/* ==========================================================================
+ * v8.4.0 compact Mini layout overrides
+ * ========================================================================== */
+#cgas-widget:not(.cgas-labels-expanded) {
+    width: 164px;
+    padding: 5px;
+    font-size: 9.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-dragbar {
+    gap: 5px;
+    margin-bottom: 4px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-title {
+    font-size: 10px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-header-button,
+#cgas-widget:not(.cgas-labels-expanded) #cgas-close {
+    width: 18px;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    font-size: 9px;
+    padding: 0;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-flow-master-row,
+#cgas-widget:not(.cgas-labels-expanded) .cgas-row,
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-row,
+#cgas-widget:not(.cgas-labels-expanded) .cgas-meter-row,
+#cgas-widget:not(.cgas-labels-expanded) #cgas-step-indicators,
+#cgas-widget:not(.cgas-labels-expanded) #cgas-next-row {
+    gap: 3px;
+    margin-top: 3px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-choice,
+#cgas-widget:not(.cgas-labels-expanded) .cgas-flow-choice {
+    min-width: 27px;
+    padding: 3px 4px;
+    border-radius: 7px;
+    font-size: 9.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-next-button {
+    padding: 3px 5px;
+    border-radius: 7px;
+    font-size: 9.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-indicator-item {
+    gap: 2px;
+    padding: 2px 3px;
+    font-size: 8.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-dot {
+    width: 5px;
+    height: 5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step {
+    min-width: 22px;
+    padding: 3px 4px;
+    border-radius: 7px;
+    font-size: 9.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-value {
+    min-width: 28px;
+    padding: 3px 4px;
+    border-radius: 7px;
+    font-size: 9.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-meter-row {
+    grid-template-columns: 34px 64px 22px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-vol-value {
+    min-width: 22px;
+    font-size: 9.5px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-status {
+    margin-top: 4px;
+    padding-top: 4px;
+    font-size: 9.5px;
+    min-height: 12px;
+}
+
+
+/* v8.5.0 tighter widget layout */
+#cgas-widget:not(.cgas-labels-expanded) #cgas-version-badge {
+    padding: 1px 4px;
+    font-size: 8px;
+    line-height: 13px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-flow-master-row,
+#cgas-widget:not(.cgas-labels-expanded) .cgas-row {
+    grid-template-columns: minmax(34px, 1fr) auto auto;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-step-indicators {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-indicator-item {
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-indicator-item .cgas-step-text {
+    max-width: 28px;
+    overflow: hidden;
+    text-overflow: clip;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-meter-row {
+    grid-template-columns: 22px 1fr 18px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-vol-bar {
+    height: 8px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-status {
+    text-align: center;
+}
+
+#cgas-widget.cgas-labels-expanded #cgas-title {
+    text-align: center;
+}
+
+#cgas-widget.cgas-labels-expanded #cgas-status {
+    text-align: center;
+}
+
+
+/* v8.8.0 Think / Read nested group and hardened title-case UI */
+#cgas-widget:not(.cgas-labels-expanded) #cgas-label-mode-toggle {
+    width: 32px;
+    min-width: 32px;
+    padding: 0 4px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-step-indicators {
+    grid-template-columns: 0.78fr 1.48fr 0.66fr;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-think-read-pill {
+    gap: 3px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-part {
+    gap: 2px;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) .cgas-step-text {
+    max-width: 28px;
+    overflow: hidden;
+    text-overflow: clip;
+}
+
+#cgas-widget:not(.cgas-labels-expanded) #cgas-step-indicators .cgas-step-indicator-item {
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+#cgas-widget.cgas-labels-expanded #cgas-step-indicators {
+    grid-template-columns: 0.82fr 1.38fr 0.72fr;
+}
+
+#cgas-widget.cgas-labels-expanded .cgas-step-think-read-pill {
+    gap: 7px;
+}
+
+
+/* v10.1.0 Developer Mode state-machine UI */
+#cgas-widget.cgas-developer-mode {
+    width: 286px;
+}
+
+#cgas-widget.cgas-developer-mode.cgas-labels-expanded {
+    width: 306px;
+}
+
+#cgas-stop-row {
+    display: grid;
+    grid-template-columns: 1fr 0.72fr;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.cgas-stop-button {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 10px;
+    background: rgba(248, 113, 113, 0.26);
+    color: #fee2e2;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+#cgas-dev-mode-toggle.cgas-dev-active {
+    background: rgba(16, 185, 129, 0.38);
+    color: #d1fae5;
+}
+
+#cgas-dev-panel {
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: 11px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(96, 165, 250, 0.32);
+}
+
+#cgas-dev-panel[hidden] {
+    display: none !important;
+}
+
+#cgas-dev-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 5px;
+    color: #bfdbfe;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+#cgas-dev-state-line {
+    margin-bottom: 6px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: rgba(96, 165, 250, 0.12);
+    color: #dbeafe;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+#cgas-dev-current-state {
+    color: #fef3c7;
+}
+
+.cgas-dev-block {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.cgas-dev-block-title {
+    margin-bottom: 4px;
+    color: #93c5fd;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.cgas-dev-step-row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) 22px 22px 32px;
+    align-items: center;
+    gap: 2px;
+    margin-top: 3px;
+    padding: 3px 2px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.cgas-dev-step-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #e5e7eb;
+    font-size: 8px;
+    font-weight: 760;
+}
+
+.cgas-dev-step-type {
+    color: #cbd5e1;
+    font-size: 9px;
+    font-weight: 800;
+    text-align: center;
+    opacity: 0.86;
+}
+
+.cgas-dev-toggle {
+    min-width: 20px;
+    width: 22px;
+    padding: 3px 2px;
+    font-size: 8px;
+    border-radius: 7px;
+    font-weight: 900;
+}
+
+.cgas-dev-test {
+    padding: 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    background: rgba(96, 165, 250, 0.22);
+    color: #dbeafe;
+    font-size: 9px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.cgas-dev-disabled-dot {
+    opacity: 0.32;
+}
+
+.cgas-dev-watched-dot {
+    opacity: 0.92;
+    background: rgba(168, 85, 247, 0.95);
+    box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.45), 0 0 7px rgba(168, 85, 247, 0.75);
+}
+
+.cgas-dev-current-dot {
+    opacity: 1 !important;
+    background: rgba(57, 255, 20, 1) !important;
+    box-shadow: 0 0 0 2px rgba(57, 255, 20, 0.45), 0 0 13px rgba(57, 255, 20, 1), 0 0 3px rgba(255, 255, 255, 0.95) !important;
+}
+
+.cgas-dev-step-row.cgas-dev-step-enabled {
+    border: 1px solid rgba(168, 85, 247, 0.48);
+    background: rgba(88, 28, 135, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.14);
+}
+
+.cgas-dev-step-row.cgas-dev-step-current {
+    outline: 1px solid rgba(57, 255, 20, 0.95);
+    outline-offset: 1px;
+    box-shadow: inset 0 0 0 1px rgba(57, 255, 20, 0.25), 0 0 10px rgba(57, 255, 20, 0.22);
+}
+
+.cgas-dev-step-row.cgas-dev-step-selected .cgas-dev-step-label {
+    color: #fef3c7;
+}
+
+
+#cgas-dev-step-picker {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 5px;
+    align-items: center;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+
+#cgas-dev-step-selector {
+    min-width: 0;
+    padding: 5px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(15, 23, 42, 0.96);
+    color: #e5e7eb;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.cgas-dev-run-selected,
+.cgas-dev-set-state {
+    padding: 5px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    background: rgba(96, 165, 250, 0.22);
+    color: #dbeafe;
+    font-size: 9px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cgas-dev-set-state {
+    background: rgba(148, 163, 184, 0.18);
+}
+
+
+/* v10.2.0 Developer Mode reset: legacy rows hidden, T.O.S. kept as trigger */
+#cgas-widget.cgas-developer-mode #cgas-step-indicators,
+#cgas-widget.cgas-developer-mode #cgas-label-send,
+#cgas-widget.cgas-developer-mode #cgas-send-yes,
+#cgas-widget.cgas-developer-mode #cgas-send-no,
+#cgas-widget.cgas-developer-mode #cgas-label-read,
+#cgas-widget.cgas-developer-mode #cgas-read-yes,
+#cgas-widget.cgas-developer-mode #cgas-read-no,
+#cgas-widget.cgas-developer-mode #cgas-label-loop,
+#cgas-widget.cgas-developer-mode #cgas-loop-yes,
+#cgas-widget.cgas-developer-mode #cgas-loop-no {
+    display: none !important;
+}
+
+#cgas-widget.cgas-developer-mode .cgas-row:has(#cgas-send-yes),
+#cgas-widget.cgas-developer-mode .cgas-row:has(#cgas-read-yes),
+#cgas-widget.cgas-developer-mode .cgas-row:has(#cgas-loop-yes) {
+    display: none !important;
+}
+
+.cgas-dev-state-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    padding: 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.15);
+    color: #cbd5e1;
+    font-size: 8px;
+    font-weight: 900;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#cgas-widget.cgas-developer-mode #cgas-dev-step-picker {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+#cgas-widget.cgas-developer-mode .cgas-dev-run-selected,
+#cgas-widget.cgas-developer-mode .cgas-dev-set-state {
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+
+/* v11.0.0 fast developer update helper */
+.cgas-reload-extension-button {
+    min-width: 54px;
+    width: auto;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.22);
+    color: #fef3c7;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+
+/* v11.1.0 Developer Mode ON/OFF pair controls */
+.cgas-dev-on,
+.cgas-dev-off {
+    min-width: 20px;
+    width: 22px;
+    padding: 3px 2px;
+    font-size: 8px;
+    font-weight: 900;
+    border-radius: 7px;
+}
+
+.cgas-dev-on.cgas-active-yes {
+    background: rgba(16, 185, 129, 0.88);
+    color: #06281e;
+}
+
+.cgas-dev-off.cgas-active-no {
+    background: rgba(248, 113, 113, 0.88);
+    color: #3b0606;
+}
+
+.cgas-dev-step-row .cgas-dev-test,
+.cgas-dev-step-row .cgas-dev-state-only {
+    width: 32px;
+    min-width: 32px;
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 8px;
+}
+
+#cgas-widget.cgas-developer-mode .cgas-dev-step-label {
+    max-width: 188px;
+}
+
+
+/* v11.2.0 Native Messaging developer updater */
+.cgas-update-dev-button {
+    min-width: 48px;
+    width: auto;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.24);
+    color: #d1fae5;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+
+/* v11.3.0 Mini button mode */
+#cgas-mini-restore {
+    display: none;
+}
+
+#cgas-widget.cgas-minimized {
+    width: 42px !important;
+    min-width: 42px !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
+}
+
+#cgas-widget.cgas-minimized #cgas-mini-restore {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 32px;
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    border-radius: 9px;
+    background: rgba(96, 165, 250, 0.24);
+    color: #dbeafe;
+    font-size: 10px;
+    font-weight: 950;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+}
+
+#cgas-widget.cgas-minimized #cgas-dragbar,
+#cgas-widget.cgas-minimized #cgas-flow-master-row,
+#cgas-widget.cgas-minimized #cgas-next-row,
+#cgas-widget.cgas-minimized #cgas-step-indicators,
+#cgas-widget.cgas-minimized #cgas-developer-panel,
+#cgas-widget.cgas-minimized #cgas-dev-panel,
+#cgas-widget.cgas-minimized #cgas-stop-row,
+#cgas-widget.cgas-minimized .cgas-row,
+#cgas-widget.cgas-minimized .cgas-step-row,
+#cgas-widget.cgas-minimized #cgas-vol-row,
+#cgas-widget.cgas-minimized #cgas-status {
+    display: none !important;
+}
+
+
+/* v11.4.8 Developer states are display-only; current step is fluorescent green. */
+.cgas-dev-step-state-only-row {
+    border-color: rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.38);
+}
+
+.cgas-dev-step-state-only-row .cgas-dev-state-only {
+    cursor: default;
+    background: rgba(15, 23, 42, 0.46);
+    border-color: rgba(148, 163, 184, 0.34);
+    color: #d1d5db;
+}
+
+#cgas-widget.cgas-developer-mode .cgas-dev-step-row.cgas-dev-step-state-only-row {
+    grid-template-columns: 8px minmax(0, 1fr) 38px;
+}
